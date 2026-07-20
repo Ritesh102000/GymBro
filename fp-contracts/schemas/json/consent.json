@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.gymbro.invalid/consent.json",
+  "title": "ConsentRecord",
+  "$ref": "#/$defs/ConsentRecord",
+  "$defs": {
+    "ConsentPurpose": {
+      "type": "string",
+      "enum": [
+        "terms_of_service",
+        "privacy_policy",
+        "health_data_processing",
+        "ai_text_assistance",
+        "ai_image_processing",
+        "media_processing",
+        "analytics"
+      ]
+    },
+    "ConsentRecord": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "user_id",
+        "purpose",
+        "document_version",
+        "granted",
+        "recorded_at",
+        "created_at",
+        "updated_at",
+        "deleted_at"
+      ],
+      "properties": {
+        "id": { "type": "string", "format": "uuid" },
+        "user_id": { "type": "string", "format": "uuid" },
+        "purpose": { "$ref": "#/$defs/ConsentPurpose" },
+        "document_version": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 50
+        },
+        "granted": { "type": "boolean" },
+        "recorded_at": { "type": "string", "format": "date-time" },
+        "created_at": { "type": "string", "format": "date-time" },
+        "updated_at": { "type": "string", "format": "date-time" },
+        "deleted_at": { "type": ["string", "null"], "format": "date-time" }
+      }
+    },
+    "ConsentCreate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["purpose", "document_version", "granted"],
+      "properties": {
+        "purpose": { "$ref": "#/$defs/ConsentPurpose" },
+        "document_version": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 50
+        },
+        "granted": { "type": "boolean" }
+      }
+    }
+  }
+}

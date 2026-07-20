@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.gymbro.invalid/ai-request-metadata.json",
+  "title": "AiRequestMetadata",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["request_id", "correlation_id", "purpose", "consent", "locale"],
+  "properties": {
+    "request_id": { "type": "string", "format": "uuid" },
+    "correlation_id": { "type": "string", "format": "uuid" },
+    "purpose": {
+      "type": "string",
+      "enum": [
+        "text_moderation",
+        "image_moderation",
+        "workout_plan_assistance",
+        "trainer_profile_assistance",
+        "client_support_assistance",
+        "progress_insights",
+        "session_note_summary",
+        "review_summary"
+      ]
+    },
+    "consent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["required", "state", "purpose", "version"],
+      "properties": {
+        "required": { "type": "boolean" },
+        "state": {
+          "type": "string",
+          "enum": ["not_required", "granted", "withdrawn", "expired"]
+        },
+        "purpose": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "version": { "type": "string", "minLength": 1, "maxLength": 50 },
+        "record_id": { "type": ["string", "null"], "format": "uuid" }
+      }
+    },
+    "locale": { "type": "string", "pattern": "^[a-z]{2}(-[A-Z]{2})?$" },
+    "actor_reference": {
+      "type": ["string", "null"],
+      "description": "Pseudonymous, request-scoped actor reference; never a name, email, or phone.",
+      "maxLength": 128
+    }
+  }
+}

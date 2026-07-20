@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.gymbro.invalid/schemas/package-enrollment.json",
+  "title": "Three-week recurring package enrollment",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "client_id",
+    "trainer_id",
+    "status",
+    "weeks",
+    "days_per_week",
+    "session_count",
+    "session_minutes",
+    "session_price_paise",
+    "total_price_paise",
+    "currency",
+    "payment_timing",
+    "hold_expires_at",
+    "created_at",
+    "updated_at",
+    "deleted_at"
+  ],
+  "properties": {
+    "id": { "type": "string", "format": "uuid" },
+    "client_id": { "type": "string", "format": "uuid" },
+    "trainer_id": { "type": "string", "format": "uuid" },
+    "status": {
+      "enum": [
+        "held",
+        "pending_payment",
+        "active",
+        "completed",
+        "canceled",
+        "expired",
+        "refund_pending",
+        "refunded"
+      ]
+    },
+    "weeks": { "const": 3 },
+    "days_per_week": { "type": "integer", "minimum": 3, "maximum": 6 },
+    "session_count": { "type": "integer", "minimum": 9, "maximum": 18 },
+    "session_minutes": { "const": 60 },
+    "session_price_paise": { "type": "integer", "minimum": 1 },
+    "total_price_paise": { "type": "integer", "minimum": 1 },
+    "currency": { "const": "INR" },
+    "payment_timing": { "const": "upfront" },
+    "hold_expires_at": { "type": "string", "format": "date-time" },
+    "created_at": { "type": "string", "format": "date-time" },
+    "updated_at": { "type": "string", "format": "date-time" },
+    "deleted_at": { "type": ["string", "null"], "format": "date-time" }
+  }
+}

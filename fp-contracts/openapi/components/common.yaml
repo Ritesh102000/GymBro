@@ -1,0 +1,107 @@
+schemas:
+  Uuid:
+    type: string
+    format: uuid
+    description: Stable platform identifier. All persisted entity identifiers are UUIDs.
+    example: 018f47a6-7b5c-7b7d-9d6f-4a6646151f40
+  Timestamp:
+    type: string
+    format: date-time
+    description: RFC 3339 timestamp in UTC.
+    example: 2026-07-20T10:30:00Z
+  Role:
+    type: string
+    enum:
+      - client
+      - trainer
+      - admin
+  AccountStatus:
+    type: string
+    enum:
+      - pending_verification
+      - active
+      - disabled
+      - deletion_pending
+      - deleted
+  HealthStatus:
+    type: string
+    enum:
+      - ok
+  HealthResponse:
+    type: object
+    additionalProperties: false
+    required:
+      - status
+      - service
+      - time
+    properties:
+      status:
+        $ref: "#/schemas/HealthStatus"
+      service:
+        type: string
+        minLength: 1
+        example: fp-backend-api
+      time:
+        $ref: "#/schemas/Timestamp"
+  OperationAccepted:
+    type: object
+    additionalProperties: false
+    required:
+      - accepted
+      - request_id
+    properties:
+      accepted:
+        type: boolean
+        const: true
+      request_id:
+        $ref: "#/schemas/Uuid"
+      message:
+        type: string
+        description: Enumeration-safe user-facing status.
+        maxLength: 200
+
+parameters:
+  RequestId:
+    name: X-Request-ID
+    in: header
+    required: false
+    description: Optional caller-generated UUID. Invalid or absent values are replaced by the server.
+    schema:
+      $ref: "#/schemas/Uuid"
+  CorrelationId:
+    name: X-Correlation-ID
+    in: header
+    required: false
+    description: Optional UUID joining requests in one authorized business flow.
+    schema:
+      $ref: "#/schemas/Uuid"
+  IdempotencyKey:
+    name: Idempotency-Key
+    in: header
+    required: true
+    description: >-
+      Stable key reused across safe retries. The server scopes it to the authenticated actor,
+      operation, and target resource; the same key with a different request hash returns 409.
+    schema:
+      type: string
+      minLength: 16
+      maxLength: 128
+      pattern: "^[A-Za-z0-9._:-]+$"
+      example: ios-018f47a6-7b5c-7b7d-9d6f-4a6646151f40
+
+headers:
+  RequestId:
+    description: Server-accepted request UUID used in logs and support diagnostics.
+    required: true
+    schema:
+      $ref: "#/schemas/Uuid"
+  CorrelationId:
+    description: Correlation UUID propagated through downstream calls and events.
+    required: true
+    schema:
+      $ref: "#/schemas/Uuid"
+  IdempotencyReplayed:
+    description: True when the response was replayed from a completed idempotency record.
+    required: false
+    schema:
+      type: boolean

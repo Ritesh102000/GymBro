@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.gymbro.invalid/schemas/ai-summary.json",
+  "title": "AiSummary",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "status",
+    "summary",
+    "themes",
+    "safety_flags",
+    "preserves_visibility"
+  ],
+  "properties": {
+    "status": { "enum": ["summary", "no_content", "refused"] },
+    "summary": { "type": "string" },
+    "themes": { "type": "array", "items": { "type": "string" } },
+    "safety_flags": { "type": "array", "items": { "type": "string" } },
+    "preserves_visibility": { "type": "boolean" }
+  }
+}

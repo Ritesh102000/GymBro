@@ -1,0 +1,21 @@
+{
+  "event_id": "018f47a6-7b5c-7b7d-9d6f-4a6646151f40",
+  "event_type": "user.registered",
+  "schema_version": "1.0",
+  "aggregate_type": "user",
+  "aggregate_id": "018f47a6-7b5c-7b7d-9d6f-4a6646151f42",
+  "aggregate_version": 1,
+  "occurred_at": "2026-07-20T10:30:00Z",
+  "producer": "fp-backend.identity",
+  "correlation_id": "018f47a6-7b5c-7b7d-9d6f-4a6646151f43",
+  "causation_id": "018f47a6-7b5c-7b7d-9d6f-4a6646151f44",
+  "trace_context": {
+    "traceparent": "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01",
+    "tracestate": null
+  },
+  "payload": {
+    "user_id": "018f47a6-7b5c-7b7d-9d6f-4a6646151f42",
+    "initial_role": "client",
+    "account_status": "active"
+  }
+}

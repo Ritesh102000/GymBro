@@ -1,0 +1,94 @@
+Exercises:
+  get:
+    operationId: listExercises
+    summary: List the canonical exercise library
+    tags: [Training]
+    responses:
+      "200":
+        description: Exercises.
+        content:
+          {
+            application/json:
+              { schema: { type: object, additionalProperties: true } },
+          }
+      "401": { $ref: "../components/errors.yaml#/responses/Unauthorized" }
+WorkoutAssignments:
+  get:
+    operationId: listWorkoutAssignments
+    summary: List immutable-version workout assignments
+    tags: [Training]
+    responses:
+      "200":
+        description: Assignments.
+        content:
+          {
+            application/json:
+              { schema: { type: object, additionalProperties: true } },
+          }
+      "401": { $ref: "../components/errors.yaml#/responses/Unauthorized" }
+WorkoutLogs:
+  post:
+    operationId: startWorkoutLog
+    summary: Start a client workout log
+    tags: [Training]
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required: [assignment_id, scheduled_on]
+            properties:
+              assignment_id: { type: string, format: uuid }
+              scheduled_on: { type: string, format: date-time }
+    responses:
+      "201":
+        description: Workout log.
+        content:
+          {
+            application/json:
+              { schema: { type: object, additionalProperties: true } },
+          }
+      "409": { $ref: "../components/errors.yaml#/responses/Conflict" }
+Progress:
+  get:
+    operationId: getProgress
+    summary: Read authorized integer-valued progress measurements
+    tags: [Training]
+    responses:
+      "200":
+        description: Progress measurements.
+        content:
+          {
+            application/json:
+              { schema: { type: object, additionalProperties: true } },
+          }
+      "401": { $ref: "../components/errors.yaml#/responses/Unauthorized" }
+  post:
+    operationId: addProgressMeasurement
+    summary: Add an integer-valued progress measurement
+    tags: [Training]
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required: [kind, value_integer, unit, measured_at]
+            properties:
+              kind: { type: string, maxLength: 64 }
+              value_integer: { type: integer }
+              unit: { type: string, maxLength: 24 }
+              measured_at: { type: string, format: date-time }
+    responses:
+      "201":
+        description: Stored measurement.
+        content:
+          {
+            application/json:
+              { schema: { type: object, additionalProperties: true } },
+          }
+      "422":
+        { $ref: "../components/errors.yaml#/responses/UnprocessableEntity" }

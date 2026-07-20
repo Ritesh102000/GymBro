@@ -1,0 +1,12 @@
+openapi: 3.1.0
+info:
+  title: GymBro OpenAPI tooling fixture
+  version: 0.0.0
+  description: Tooling-only validation and generation fixture; not a product API.
+  license:
+    name: UNLICENSED
+    identifier: LicenseRef-Proprietary
+servers:
+  - url: https://api.fixture.gymbro.invalid
+    description: Reserved, non-routable tooling fixture server.
+paths: {}

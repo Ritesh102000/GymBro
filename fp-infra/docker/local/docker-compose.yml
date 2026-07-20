@@ -1,0 +1,144 @@
+name: fp-local
+
+services:
+  postgres:
+    image: postgres:16.10-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-fp}
+      POSTGRES_USER: ${POSTGRES_USER:-fp}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-local-postgres-only}
+      TZ: UTC
+    ports:
+      - 127.0.0.1:${POSTGRES_PORT:-5432}:5432
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./init/postgres:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 5s
+    networks: [dependencies]
+
+  redis:
+    image: redis:7.4.5-alpine
+    restart: unless-stopped
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-local-redis-only}
+      TZ: UTC
+    command:
+      - /bin/sh
+      - -ec
+      - exec redis-server --appendonly yes --requirepass "$${REDIS_PASSWORD}"
+    ports:
+      - 127.0.0.1:${REDIS_PORT:-6379}:6379
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: [CMD-SHELL, 'redis-cli -a "$${REDIS_PASSWORD}" ping | grep -q PONG']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 5s
+    networks: [dependencies]
+
+  minio:
+    image: minio/minio:RELEASE.2025-04-22T22-12-26Z
+    restart: unless-stopped
+    command: server /data --console-address :9001
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-fp-local-minio}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-local-minio-password-only}
+      TZ: UTC
+    ports:
+      - 127.0.0.1:${MINIO_API_PORT:-9000}:9000
+      - 127.0.0.1:${MINIO_CONSOLE_PORT:-9001}:9001
+    volumes:
+      - minio-data:/data
+    healthcheck:
+      test: [CMD, curl, -f, http://localhost:9000/minio/health/live]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 5s
+    networks: [dependencies]
+
+  minio-init:
+    image: minio/mc:RELEASE.2025-04-16T18-13-26Z
+    restart: 'no'
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-fp-local-minio}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-local-minio-password-only}
+      MINIO_QUARANTINE_BUCKET: ${MINIO_QUARANTINE_BUCKET:-fp-quarantine}
+      MINIO_PUBLISHED_BUCKET: ${MINIO_PUBLISHED_BUCKET:-fp-published}
+    volumes:
+      - ./init/minio:/init:ro
+    entrypoint: [/bin/sh, /init/10-create-buckets.sh]
+    depends_on:
+      minio:
+        condition: service_healthy
+    networks: [dependencies]
+    profiles: [init]
+
+  mailpit:
+    image: axllent/mailpit:v1.24.1
+    restart: unless-stopped
+    environment:
+      MP_DATABASE: /data/mailpit.db
+      MP_MAX_MESSAGES: 5000
+      TZ: UTC
+    ports:
+      - 127.0.0.1:${MAILPIT_SMTP_PORT:-1025}:1025
+      - 127.0.0.1:${MAILPIT_UI_PORT:-8025}:8025
+    volumes:
+      - mailpit-data:/data
+    healthcheck:
+      test: [CMD, /mailpit, readyz]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 5s
+    networks: [dependencies]
+
+  localstack:
+    image: localstack/localstack:4.4.0
+    restart: unless-stopped
+    environment:
+      SERVICES: sqs
+      AWS_DEFAULT_REGION: ${AWS_REGION:-ap-south-1}
+      MEDIA_QUEUE_NAME: ${MEDIA_QUEUE_NAME:-fp-media-jobs}
+      MEDIA_DLQ_NAME: ${MEDIA_DLQ_NAME:-fp-media-jobs-dlq}
+      MEDIA_MAX_RECEIVE_COUNT: ${MEDIA_MAX_RECEIVE_COUNT:-3}
+      DEBUG: ${LOCALSTACK_DEBUG:-0}
+      PERSISTENCE: 1
+      TZ: UTC
+    ports:
+      - 127.0.0.1:${LOCALSTACK_PORT:-4566}:4566
+    volumes:
+      - localstack-data:/var/lib/localstack
+      - ./init/sqs:/etc/localstack/init/ready.d:ro
+    healthcheck:
+      test: [CMD, curl, -fsS, http://localhost:4566/_localstack/health]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 10s
+    networks: [dependencies]
+
+networks:
+  dependencies:
+    name: fp-dependencies
+
+volumes:
+  postgres-data:
+    name: fp-postgres-data
+  redis-data:
+    name: fp-redis-data
+  minio-data:
+    name: fp-minio-data
+  mailpit-data:
+    name: fp-mailpit-data
+  localstack-data:
+    name: fp-localstack-data

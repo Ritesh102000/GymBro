@@ -1,0 +1,114 @@
+schemas:
+  ErrorResponse:
+    $ref: "../../schemas/json/error.json"
+
+headers:
+  RequestId:
+    $ref: "./common.yaml#/headers/RequestId"
+  CorrelationId:
+    $ref: "./common.yaml#/headers/CorrelationId"
+
+responses:
+  BadRequest:
+    description: The request is syntactically invalid or contains invalid fields.
+    headers:
+      X-Request-ID:
+        $ref: "#/headers/RequestId"
+      X-Correlation-ID:
+        $ref: "#/headers/CorrelationId"
+    content:
+      application/problem+json:
+        schema:
+          $ref: "#/schemas/ErrorResponse"
+        example:
+          error:
+            code: VALIDATION_FAILED
+            message: One or more fields are invalid.
+            request_id: 018f47a6-7b5c-7b7d-9d6f-4a6646151f40
+            correlation_id: 018f47a6-7b5c-7b7d-9d6f-4a6646151f41
+            field_errors:
+              - path: email
+                code: INVALID_FORMAT
+                message: Enter a valid email address.
+  Unauthorized:
+    description: Authentication is missing, invalid, expired, or revoked.
+    headers:
+      X-Request-ID:
+        $ref: "#/headers/RequestId"
+      X-Correlation-ID:
+        $ref: "#/headers/CorrelationId"
+    content:
+      application/problem+json:
+        schema:
+          $ref: "#/schemas/ErrorResponse"
+  Forbidden:
+    description: The authenticated actor is not permitted to perform this operation.
+    headers:
+      X-Request-ID:
+        $ref: "#/headers/RequestId"
+      X-Correlation-ID:
+        $ref: "#/headers/CorrelationId"
+    content:
+      application/problem+json:
+        schema:
+          $ref: "#/schemas/ErrorResponse"
+  NotFound:
+    description: The resource was not found or is intentionally concealed from this actor.
+    headers:
+      X-Request-ID:
+        $ref: "#/headers/RequestId"
+      X-Correlation-ID:
+        $ref: "#/headers/CorrelationId"
+    content:
+      application/problem+json:
+        schema:
+          $ref: "#/schemas/ErrorResponse"
+  Conflict:
+    description: The operation conflicts with current state, version, or idempotency scope.
+    headers:
+      X-Request-ID:
+        $ref: "#/headers/RequestId"
+      X-Correlation-ID:
+        $ref: "#/headers/CorrelationId"
+    content:
+      application/problem+json:
+        schema:
+          $ref: "#/schemas/ErrorResponse"
+  UnprocessableEntity:
+    description: The request is valid JSON but violates a domain transition or policy.
+    headers:
+      X-Request-ID:
+        $ref: "#/headers/RequestId"
+      X-Correlation-ID:
+        $ref: "#/headers/CorrelationId"
+    content:
+      application/problem+json:
+        schema:
+          $ref: "#/schemas/ErrorResponse"
+  TooManyRequests:
+    description: The actor or identifier exceeded an abuse-control limit.
+    headers:
+      X-Request-ID:
+        $ref: "#/headers/RequestId"
+      X-Correlation-ID:
+        $ref: "#/headers/CorrelationId"
+      Retry-After:
+        description: Seconds until the caller may retry.
+        schema:
+          type: integer
+          minimum: 1
+    content:
+      application/problem+json:
+        schema:
+          $ref: "#/schemas/ErrorResponse"
+  InternalServerError:
+    description: A safe, non-sensitive internal error response.
+    headers:
+      X-Request-ID:
+        $ref: "#/headers/RequestId"
+      X-Correlation-ID:
+        $ref: "#/headers/CorrelationId"
+    content:
+      application/problem+json:
+        schema:
+          $ref: "#/schemas/ErrorResponse"

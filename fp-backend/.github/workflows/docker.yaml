@@ -1,0 +1,48 @@
+name: Backend images
+
+on:
+  pull_request:
+    paths:
+      - 'Dockerfile.*'
+      - 'docker-compose.yml'
+      - 'apps/**'
+      - 'libs/**'
+      - 'modules/**'
+      - 'prisma/**'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'vendor/**'
+      - '.github/workflows/docker.yaml'
+
+permissions:
+  contents: read
+
+jobs:
+  image:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [api, worker, websocket, cron]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Dockerfile.${{ matrix.app }}
+          push: false
+          load: true
+          tags: fp-backend-${{ matrix.app }}:ci
+          cache-from: type=gha,scope=${{ matrix.app }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.app }}
+      - name: Assert non-root runtime user
+        run: test "$(docker inspect --format '{{.Config.User}}' fp-backend-${{ matrix.app }}:ci)" = node
+      - uses: aquasecurity/trivy-action@0.33.1
+        with:
+          image-ref: fp-backend-${{ matrix.app }}:ci
+          format: table
+          exit-code: '1'
+          ignore-unfixed: true
+          severity: CRITICAL,HIGH

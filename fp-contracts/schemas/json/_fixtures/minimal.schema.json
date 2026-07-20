@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.gymbro.invalid/tooling/minimal.schema.json",
+  "title": "ToolingProbe",
+  "description": "Tooling-only validation and generation fixture; not a product schema.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id"],
+  "properties": {
+    "id": {
+      "type": "string",
+      "description": "Synthetic identifier used only by the tooling fixture."
+    }
+  }
+}

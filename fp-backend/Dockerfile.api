@@ -1,0 +1,38 @@
+# syntax=docker/dockerfile:1.7
+FROM node:24.18.0-bookworm-slim AS base
+ENV PNPM_HOME=/pnpm PATH=/pnpm:$PATH
+RUN corepack enable && corepack prepare pnpm@11.15.1 --activate \
+    && apt-get update -qq && apt-get install -y -qq openssl >/dev/null \
+    && rm -rf /var/lib/apt/lists/*
+WORKDIR /workspace
+
+FROM base AS dependencies
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY vendor ./vendor
+COPY prisma/schema.prisma ./prisma/schema.prisma
+RUN --mount=type=cache,id=fp-pnpm,target=/pnpm/store pnpm install --frozen-lockfile
+
+FROM dependencies AS build
+COPY . .
+RUN pnpm db:generate && pnpm build:api
+
+FROM base AS production-dependencies
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY vendor ./vendor
+COPY prisma/schema.prisma ./prisma/schema.prisma
+RUN --mount=type=cache,id=fp-pnpm,target=/pnpm/store pnpm install --prod --frozen-lockfile
+
+FROM node:24.18.0-bookworm-slim AS runtime
+ENV NODE_ENV=production SERVICE_NAME=fp-api PORT=3000
+RUN apt-get update -qq && apt-get install -y -qq openssl ca-certificates >/dev/null \
+    && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /opt/yarn-v1.22.22 \
+    && rm -f /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /usr/local/bin/pnpm /usr/local/bin/pnpx /usr/local/bin/yarn /usr/local/bin/yarnpkg \
+    && rm -rf /var/lib/apt/lists/*
+WORKDIR /app
+COPY --from=production-dependencies --chown=node:node /workspace/node_modules ./node_modules
+COPY --from=build --chown=node:node /workspace/dist/apps/api/main.js ./dist/apps/api/main.js
+COPY --from=build --chown=node:node /workspace/prisma ./prisma
+USER node
+EXPOSE 3000
+HEALTHCHECK --interval=10s --timeout=3s --start-period=10s --retries=3 CMD ["node", "-e", "fetch('http://127.0.0.1:3000/healthz').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+CMD ["node", "dist/apps/api/main.js"]

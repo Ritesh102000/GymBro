@@ -1,0 +1,43 @@
+[project]
+name = "fp-ai-gateway"
+version = "0.1.0"
+description = "GymBro isolated AI assistance gateway"
+requires-python = ">=3.13,<3.14"
+dependencies = [
+  "fastapi==0.128.0",
+  "openai>=2.0.0,<3.0.0",
+  "pydantic==2.12.5",
+  "pydantic-settings==2.12.0",
+  "prometheus-client==0.23.1",
+  "uvicorn[standard]==0.40.0",
+]
+
+[dependency-groups]
+dev = [
+  "httpx==0.28.1",
+  "mypy==1.18.2",
+  "pytest==9.0.2",
+  "pytest-cov==7.0.0",
+  "ruff==0.14.14",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q --strict-markers"
+pythonpath = ["."]
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S", "SIM"]
+
+[tool.ruff.lint.per-file-ignores]
+"app/main.py" = ["B008"]
+"tests/**" = ["S101", "S105"]
+
+[tool.mypy]
+python_version = "3.13"
+strict = true
+packages = ["app"]

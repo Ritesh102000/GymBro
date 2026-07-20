@@ -1,53 +1,28 @@
-# GymBro Architecture and Product Documentation
+# GymBro
 
-This repository is the source of truth for GymBro product flows, architecture, security/privacy boundaries, and Architecture Decision Records (ADRs). GymBro is planned as a mobile-first fitness trainer marketplace: iOS and Android are the primary customer and trainer products, while web is primarily an administrator/operations surface and responsive fallback.
+GymBro is a mobile-first fitness trainer marketplace for iOS, Android, and the web. Customers discover verified trainers, buy recurring three-week coaching packages upfront, communicate privately after payment, follow workout plans, and record progress. Trainers publish Monday–Saturday availability, manage clients and schedule changes, and operate through dedicated trainer dashboards. Administrators handle verification and platform oversight.
 
-> Status: documentation baseline only. No application, cloud environment, provider integration, or compliance certification is represented as implemented by this repository.
+The backend is a NestJS modular monolith backed by PostgreSQL, Prisma, Redis, and BullMQ. The iOS and Android clients use React Native with Expo; the responsive web client uses Next.js. Cross-repository HTTP and event interfaces are defined in OpenAPI, AsyncAPI, and JSON Schema. Local dependencies are Docker-first, while production architecture targets AWS EKS, Helm, Terraform, and ArgoCD.
 
-## Start here
+## Workspace
 
-- [Architecture overview](architecture/overview.md)
-- [Service boundaries](architecture/service-boundaries.md)
-- [Data model](architecture/data-model.md)
-- [Event model](architecture/event-model.md)
-- [AI architecture](architecture/ai-architecture.md)
-- [Security architecture](architecture/security.md)
-- [Privacy architecture](architecture/privacy.md)
-- [Customer journeys](product/user-flows.md)
-- [Trainer journeys](product/trainer-flows.md)
-- [Administrator journeys](product/admin-flows.md)
-- [ADR register](adr/README.md)
-- [Architecture constitution](program/plan.md)
-- [Step-by-step implementation guide](program/step-by-step-implementation-guide.md)
+| Directory | Responsibility |
+|---|---|
+| `fp-mobile` | Primary iOS and Android customer/trainer application |
+| `fp-web` | Responsive customer/trainer experience and admin surface |
+| `fp-backend` | API, worker, WebSocket, cron, marketplace, payments, communication, and training domains |
+| `fp-contracts` | OpenAPI, AsyncAPI, JSON Schema, and generated TypeScript contracts |
+| `fp-infra` | Local Docker infrastructure and deployment foundations |
+| `fp-ai-gateway` | Isolated AI integration boundary with PII redaction |
+| `fp-media-worker` | Media validation, thumbnail generation, and OCR processing |
+| `fp-docs` | Architecture decisions, product flows, security, privacy, and verification records |
 
-## Binding precedence
+## Recurring coaching rules
 
-When documents disagree, apply this precedence:
+- Packages start on any Monday–Saturday date and span exactly three consecutive seven-day windows.
+- Sunday is always rest, leaving 18 possible Monday–Saturday dates inside the 21-day package.
+- Customers select one one-hour time on 3–6 distinct weekdays; the same schedule repeats in every window for 9–18 sessions.
+- Booked and held occurrences stay visible but cannot be selected.
+- All package sessions are protected atomically against trainer and customer overlap and are paid upfront in integer paise.
 
-1. Security, privacy, financial-integrity, and safety rules in [the architecture constitution](program/plan.md).
-2. Published contracts in the future `fp-contracts` repository.
-3. Accepted ADRs in this repository.
-4. The active step in [the implementation guide](program/step-by-step-implementation-guide.md).
-5. Repository-local implementation detail.
-
-## Non-negotiable summary
-
-- `OPENAI_API_KEY` may exist only in the `fp-ai-gateway` runtime. Mobile, web, backend, media, analytics, and CI clients never call OpenAI directly.
-- Money is integer paise with an explicit currency code; floating-point money is prohibited.
-- Every primary key is a UUID. Every core table has `created_at`, `updated_at`, and nullable `deleted_at`; immutable history keeps `deleted_at` null.
-- PII is minimized and redacted before AI processing. Raw prompts and responses are not logged by default.
-- Booking and payment mutations require stable idempotency keys; financial and audit history is append-only.
-- Customer/trainer APIs assume mobile retries, app suspension, multiple devices, non-cookie authentication, and intermittent networks.
-- AWS Secrets Manager plus External Secrets Operator is the production secret path. Kubernetes network access is deny-by-default.
-
-## Repository use
-
-- Keep architecture documents descriptive of accepted intent and current state. Mark future capabilities as requirements, not completed features.
-- Use ADRs for durable decisions with meaningful alternatives or cross-repository consequences.
-- Update affected diagrams, flows, privacy/security notes, tests, and rollout implications in the same decision change.
-- Never commit credentials, access tokens, production data, raw health data, chat content, government identifiers, or provider secrets.
-- Prefer relative links and run Markdown link/lint checks before review.
-
-## Ownership
-
-The Platform Architecture owner maintains structure and cross-repository consistency. Product, Mobile, Backend, Security/Privacy, Payments, AI Safety, Data, and Operations owners approve decisions in their domains. The current owner and due gate for unresolved decisions are recorded in the [ADR register](adr/README.md).
+See [plan.md](./plan.md), the [implementation guide](./step-by-step-implementation-guide.md), and [implementation status](./IMPLEMENTATION-STATUS.md) for architecture, delivery steps, and current coverage.

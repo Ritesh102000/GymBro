@@ -1,0 +1,426 @@
+RecurringOptions:
+  get:
+    operationId: listRecurringPackageOptions
+    summary: List every weekly time in a rolling 21-day package window
+    tags: [Coaching packages]
+    security: []
+    parameters:
+      - { name: trainer_id, in: path, required: true, schema: { type: string } }
+      - {
+          name: start_date,
+          in: query,
+          required: true,
+          schema: { type: string, format: date },
+        }
+    responses:
+      "200":
+        description: Recurring times with per-date available, held, booked, or unavailable states.
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RecurringOptionsResponse" }
+      "400": { $ref: "../components/errors.yaml#/responses/BadRequest" }
+      "404": { $ref: "../components/errors.yaml#/responses/NotFound" }
+
+WeeklyAvailability:
+  get:
+    operationId: getWeeklyAvailability
+    summary: Read the authenticated trainer's weekly working hours
+    tags: [Coaching packages]
+    responses:
+      "200":
+        description: Current weekly schedule.
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/WeeklyAvailability" }
+      "403": { $ref: "../components/errors.yaml#/responses/Forbidden" }
+  put:
+    operationId: replaceWeeklyAvailability
+    summary: Replace weekly working hours and regenerate one-hour slots
+    tags: [Coaching packages]
+    parameters:
+      - $ref: "../components/common.yaml#/parameters/IdempotencyKey"
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/WeeklyAvailabilityInput" }
+    responses:
+      "200":
+        description: Saved schedule and generation result.
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/WeeklyAvailability" }
+      "409": { $ref: "../components/errors.yaml#/responses/Conflict" }
+
+PackageQuote:
+  post:
+    operationId: quoteRecurringPackage
+    summary: Quote exactly three weeks of 3-6 recurring one-hour sessions per week
+    tags: [Coaching packages]
+    security: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/RecurringPackageInput" }
+    responses:
+      "201":
+        description: Server-authoritative integer-paise quote.
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PackageQuote" }
+      "409": { $ref: "../components/errors.yaml#/responses/Conflict" }
+
+PackageEnrollments:
+  get:
+    operationId: listPackageEnrollments
+    summary: List authorized client or trainer package enrollments
+    tags: [Coaching packages]
+    responses:
+      "200":
+        description: Authorized enrollments and their sessions.
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [data]
+              properties:
+                data:
+                  {
+                    type: array,
+                    items: { $ref: "#/components/schemas/PackageEnrollment" },
+                  }
+      "403": { $ref: "../components/errors.yaml#/responses/Forbidden" }
+  post:
+    operationId: createPackageEnrollment
+    summary: Atomically hold every recurring slot and create one pending upfront purchase
+    tags: [Coaching packages]
+    parameters:
+      - $ref: "../components/common.yaml#/parameters/IdempotencyKey"
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/RecurringPackageInput" }
+    responses:
+      "201":
+        description: Pending-payment enrollment with a common ten-minute expiry.
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PackageEnrollment" }
+      "409": { $ref: "../components/errors.yaml#/responses/Conflict" }
+
+PaymentOrder:
+  get:
+    operationId: getPaymentOrder
+    summary: Read an authorized payment order's server state
+    tags: [Payments]
+    parameters:
+      - {
+          name: order_id,
+          in: path,
+          required: true,
+          schema: { type: string, format: uuid },
+        }
+    responses:
+      "200":
+        description: Payment order state.
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      "404": { $ref: "../components/errors.yaml#/responses/NotFound" }
+
+SandboxCapture:
+  post:
+    operationId: captureSandboxPayment
+    summary: Simulate authoritative upfront capture in non-production environments
+    tags: [Payments]
+    parameters:
+      - {
+          name: order_id,
+          in: path,
+          required: true,
+          schema: { type: string, format: uuid },
+        }
+      - $ref: "../components/common.yaml#/parameters/IdempotencyKey"
+    responses:
+      "201":
+        description: Captured order after booking, engagement, conversation, and ledger commit.
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      "403": { $ref: "../components/errors.yaml#/responses/Forbidden" }
+
+TrainerClients:
+  get:
+    operationId: listTrainerClients
+    summary: List clients created by paid active package engagements
+    tags: [Coaching packages]
+    responses:
+      "200":
+        description: Authorized trainer client list.
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      "403": { $ref: "../components/errors.yaml#/responses/Forbidden" }
+
+ScheduleChanges:
+  get:
+    operationId: listScheduleChanges
+    summary: List timing proposals for one package session
+    tags: [Coaching packages]
+    parameters:
+      - {
+          name: booking_id,
+          in: path,
+          required: true,
+          schema: { type: string, format: uuid },
+        }
+    responses:
+      "200": { description: Authorized timing proposals }
+      "403": { $ref: "../components/errors.yaml#/responses/Forbidden" }
+  post:
+    operationId: proposeScheduleChange
+    summary: Propose another available trainer slot for mutual approval
+    tags: [Coaching packages]
+    parameters:
+      - {
+          name: booking_id,
+          in: path,
+          required: true,
+          schema: { type: string, format: uuid },
+        }
+      - $ref: "../components/common.yaml#/parameters/IdempotencyKey"
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required: [proposed_slot_id]
+            properties:
+              proposed_slot_id: { type: string, format: uuid }
+              message: { type: string, maxLength: 500 }
+    responses:
+      "201": { description: Proposed change with a 24-hour response window }
+      "409": { $ref: "../components/errors.yaml#/responses/Conflict" }
+
+ScheduleChangeResponse:
+  post:
+    operationId: respondToScheduleChange
+    summary: Accept or reject the other participant's timing proposal
+    tags: [Coaching packages]
+    parameters:
+      - {
+          name: request_id,
+          in: path,
+          required: true,
+          schema: { type: string, format: uuid },
+        }
+      - $ref: "../components/common.yaml#/parameters/IdempotencyKey"
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required: [accept]
+            properties: { accept: { type: boolean } }
+    responses:
+      "201":
+        {
+          description: Final proposal state and atomically swapped slot when accepted,
+        }
+      "409": { $ref: "../components/errors.yaml#/responses/Conflict" }
+
+components:
+  schemas:
+    WeeklyRange:
+      type: object
+      additionalProperties: false
+      required: [weekday, start_minute, end_minute]
+      properties:
+        id: { type: string, format: uuid }
+        weekday: { type: integer, minimum: 1, maximum: 6 }
+        start_minute: { type: integer, minimum: 0, maximum: 1439 }
+        end_minute: { type: integer, minimum: 1, maximum: 1440 }
+        slot_minutes: { type: integer, const: 60 }
+        buffer_minutes: { type: integer, minimum: 0, maximum: 120 }
+    WeeklyAvailabilityInput:
+      type: object
+      additionalProperties: false
+      required: [timezone, ranges]
+      properties:
+        timezone: { type: string, maxLength: 64 }
+        buffer_minutes: { type: integer, minimum: 0, maximum: 120, default: 0 }
+        version: { type: integer, minimum: 1 }
+        ranges:
+          {
+            type: array,
+            maxItems: 42,
+            items: { $ref: "#/components/schemas/WeeklyRange" },
+          }
+    WeeklyAvailability:
+      type: object
+      additionalProperties: false
+      required: [trainer_id, timezone, version, ranges]
+      properties:
+        trainer_id: { type: string, format: uuid }
+        timezone: { type: string, maxLength: 64 }
+        version: { type: integer, minimum: 0 }
+        created: { type: integer, minimum: 0 }
+        ranges:
+          {
+            type: array,
+            maxItems: 42,
+            items: { $ref: "#/components/schemas/WeeklyRange" },
+          }
+    RecurringSelection:
+      type: object
+      additionalProperties: false
+      required: [weekday, start_minute]
+      properties:
+        weekday: { type: integer, minimum: 1, maximum: 6 }
+        start_minute: { type: integer, minimum: 0, maximum: 1439 }
+    RecurringOptionOccurrence:
+      type: object
+      additionalProperties: false
+      required: [date, status]
+      properties:
+        date: { type: string, format: date }
+        status:
+          type: string
+          enum: [available, held, booked, unavailable]
+    RecurringPackageOption:
+      type: object
+      additionalProperties: false
+      required: [weekday, start_minute, available, occurrences]
+      properties:
+        weekday: { type: integer, minimum: 1, maximum: 6 }
+        start_minute: { type: integer, minimum: 0, maximum: 1439 }
+        available: { type: boolean }
+        occurrences:
+          type: array
+          minItems: 3
+          maxItems: 3
+          items: { $ref: "#/components/schemas/RecurringOptionOccurrence" }
+    RecurringPackageInput:
+      type: object
+      additionalProperties: false
+      required: [trainer_id, start_date, selections]
+      properties:
+        trainer_id: { type: string }
+        start_date:
+          {
+            type: string,
+            format: date,
+            description: Package start date in the trainer timezone. Monday through Saturday only; begins three consecutive seven-day windows.
+          }
+        selections:
+          type: array
+          minItems: 3
+          maxItems: 6
+          uniqueItems: true
+          items: { $ref: "#/components/schemas/RecurringSelection" }
+    RecurringOptionsResponse:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          trainer_id,
+          timezone,
+          start_date,
+          weeks,
+          session_minutes,
+          min_days_per_week,
+          max_days_per_week,
+          session_price_paise,
+          currency,
+          options,
+        ]
+      properties:
+        trainer_id: { type: string, format: uuid }
+        trainer_slug: { type: [string, "null"] }
+        timezone: { type: string }
+        start_date: { type: string, format: date }
+        weeks: { type: integer, const: 3 }
+        session_minutes: { type: integer, const: 60 }
+        min_days_per_week: { type: integer, const: 3 }
+        max_days_per_week: { type: integer, const: 6 }
+        session_price_paise: { type: integer, minimum: 1 }
+        currency: { type: string, const: INR }
+        options:
+          {
+            type: array,
+            items: { $ref: "#/components/schemas/RecurringPackageOption" },
+          }
+    PackageQuote:
+      type: object
+      additionalProperties: true
+      required:
+        [
+          trainer_id,
+          start_date,
+          weeks,
+          days_per_week,
+          session_count,
+          session_minutes,
+          session_price_paise,
+          total_price_paise,
+          currency,
+          payment_timing,
+          sessions,
+        ]
+      properties:
+        trainer_id: { type: string, format: uuid }
+        start_date: { type: string, format: date }
+        weeks: { type: integer, const: 3 }
+        days_per_week: { type: integer, minimum: 3, maximum: 6 }
+        session_count: { type: integer, minimum: 9, maximum: 18 }
+        session_minutes: { type: integer, const: 60 }
+        session_price_paise: { type: integer, minimum: 1 }
+        total_price_paise: { type: integer, minimum: 1 }
+        currency: { type: string, const: INR }
+        payment_timing: { type: string, const: upfront }
+        sessions:
+          {
+            type: array,
+            minItems: 9,
+            maxItems: 18,
+            items: { type: object, additionalProperties: true },
+          }
+    PackageEnrollment:
+      allOf:
+        - $ref: "#/components/schemas/PackageQuote"
+        - type: object
+          required: [id, client_id, status, hold_expires_at, bookings]
+          properties:
+            id: { type: string, format: uuid }
+            client_id: { type: string, format: uuid }
+            status:
+              {
+                type: string,
+                enum:
+                  [
+                    held,
+                    pending_payment,
+                    active,
+                    completed,
+                    canceled,
+                    expired,
+                    refund_pending,
+                    refunded,
+                  ],
+              }
+            hold_expires_at: { type: string, format: date-time }
+            confirmed_at: { type: [string, "null"], format: date-time }
+            bookings:
+              {
+                type: array,
+                minItems: 9,
+                maxItems: 18,
+                items: { type: object, additionalProperties: true },
+              }

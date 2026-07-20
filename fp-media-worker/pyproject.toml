@@ -1,0 +1,43 @@
+[project]
+name = "fp-media-worker"
+version = "0.1.0"
+description = "Private quarantined media pipeline for GymBro"
+requires-python = ">=3.13,<3.14"
+dependencies = [
+  "boto3==1.40.76",
+  "httpx==0.28.1",
+  "pillow==12.0.0",
+  "pydantic==2.12.5",
+  "pydantic-settings==2.12.0",
+  "pytesseract==0.3.13",
+  "pyzbar==0.1.9",
+]
+
+[dependency-groups]
+dev = [
+  "mypy==1.18.2",
+  "pytest==9.0.2",
+  "pytest-cov==7.0.0",
+  "ruff==0.14.14",
+  "types-boto3[s3,sqs]==1.40.76",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q --strict-markers"
+pythonpath = ["."]
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S", "SIM"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101"]
+
+[tool.mypy]
+python_version = "3.13"
+strict = true
+packages = ["worker"]

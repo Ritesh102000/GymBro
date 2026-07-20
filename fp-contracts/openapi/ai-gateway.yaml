@@ -1,0 +1,157 @@
+openapi: 3.1.0
+info:
+  title: GymBro Internal AI Gateway API
+  version: 0.1.0
+  description: >-
+    Private internal boundary for all AI processing. Only fp-ai-gateway may possess an OpenAI API
+    key. Public clients and fp-backend never call OpenAI directly.
+  license:
+    name: UNLICENSED
+    identifier: LicenseRef-Proprietary
+servers:
+  - url: http://ai-gateway.fp.svc.cluster.local:5000
+    description: Private Kubernetes service address.
+security:
+  - InternalServiceAuth: []
+tags:
+  - name: System
+    description: Private liveness, readiness, and metrics endpoints.
+  - name: Assistance
+    description: Advisory drafts that remain subject to human review.
+  - name: Insights
+    description: Non-diagnostic observations within wellness boundaries.
+  - name: Summaries
+    description: Minimized, authorized summarization capabilities.
+x-shared-operation: &ai-operation
+  parameters:
+    - $ref: "./components/ai-common.yaml#/parameters/RequestId"
+    - $ref: "./components/ai-common.yaml#/parameters/CorrelationId"
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: "./components/ai-common.yaml#/schemas/AiCapabilityRequest"
+  responses:
+    "200":
+      $ref: "./components/ai-common.yaml#/responses/CapabilityResponse"
+    "400":
+      $ref: "./components/ai-common.yaml#/responses/AiError"
+    "401":
+      $ref: "./components/ai-common.yaml#/responses/AiError"
+    "403":
+      $ref: "./components/ai-common.yaml#/responses/AiError"
+    "422":
+      $ref: "./components/ai-common.yaml#/responses/AiError"
+    "429":
+      $ref: "./components/ai-common.yaml#/responses/AiError"
+    "503":
+      $ref: "./components/ai-common.yaml#/responses/AiError"
+paths:
+  /healthz:
+    get:
+      operationId: getAiGatewayHealth
+      summary: Report process liveness
+      tags: [System]
+      security: []
+      responses:
+        "200":
+          description: Gateway process is alive.
+          content:
+            application/json:
+              schema:
+                $ref: "./components/common.yaml#/schemas/HealthResponse"
+        "400":
+          $ref: "./components/ai-common.yaml#/responses/AiError"
+  /readyz:
+    get:
+      operationId: getAiGatewayReadiness
+      summary: Report dependency readiness without exposing secrets
+      tags: [System]
+      security: []
+      responses:
+        "200":
+          description: Gateway is ready to accept requests.
+          content:
+            application/json:
+              schema:
+                $ref: "./components/common.yaml#/schemas/HealthResponse"
+        "503":
+          $ref: "./components/ai-common.yaml#/responses/AiError"
+        "400":
+          $ref: "./components/ai-common.yaml#/responses/AiError"
+  /metrics:
+    get:
+      operationId: getAiGatewayMetrics
+      summary: Return privacy-safe Prometheus metrics
+      tags: [System]
+      responses:
+        "200":
+          description: Prometheus exposition payload without raw prompt or response content.
+          content:
+            text/plain:
+              schema:
+                type: string
+        "401":
+          $ref: "./components/ai-common.yaml#/responses/AiError"
+  /v1/ai/assist/workout-plan:
+    post:
+      <<: *ai-operation
+      operationId: assistWorkoutPlan
+      summary: Draft a trainer-review-required workout suggestion
+      tags: [Assistance]
+      x-ai-purpose: workout_plan_assistance
+  /v1/ai/assist/trainer-profile:
+    post:
+      <<: *ai-operation
+      operationId: assistTrainerProfile
+      summary: Assist with a trainer profile draft
+      tags: [Assistance]
+      x-ai-purpose: trainer_profile_assistance
+  /v1/ai/assist/client-support:
+    post:
+      <<: *ai-operation
+      operationId: assistClientSupport
+      summary: Produce bounded client support guidance
+      tags: [Assistance]
+      x-ai-purpose: client_support_assistance
+  /v1/ai/insights/progress:
+    post:
+      <<: *ai-operation
+      operationId: generateProgressInsights
+      summary: Produce non-diagnostic observations from supplied progress trends
+      tags: [Insights]
+      x-ai-purpose: progress_insights
+  /v1/ai/summarize/session-notes:
+    post:
+      <<: *ai-operation
+      operationId: summarizeSessionNotes
+      summary: Summarize authorized minimized session notes
+      tags: [Summaries]
+      x-ai-purpose: session_note_summary
+  /v1/ai/summarize/reviews:
+    post:
+      <<: *ai-operation
+      operationId: summarizeReviews
+      summary: Summarize authorized review aggregates
+      tags: [Summaries]
+      x-ai-purpose: review_summary
+components:
+  securitySchemes:
+    InternalServiceAuth:
+      $ref: "./components/ai-common.yaml#/securitySchemes/InternalServiceAuth"
+  schemas:
+    AiRequestMetadata:
+      $ref: "./components/ai-common.yaml#/schemas/AiRequestMetadata"
+    AiCapabilityRequest:
+      $ref: "./components/ai-common.yaml#/schemas/AiCapabilityRequest"
+    AiCapabilityResponse:
+      $ref: "./components/ai-common.yaml#/schemas/AiCapabilityResponse"
+    AiError:
+      $ref: "./components/ai-common.yaml#/schemas/AiError"
+    AiWorkoutSuggestion:
+      $ref: "../schemas/json/ai-workout-suggestion.json"
+    AiProgressInsight:
+      $ref: "../schemas/json/ai-progress-insight.json"
+    AiSummary:
+      $ref: "../schemas/json/ai-summary.json"

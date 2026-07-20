@@ -1,0 +1,82 @@
+Applications:
+  post:
+    operationId: applyAsTrainer
+    summary: Submit one trainer application for the authenticated client
+    tags: [Trainers]
+    x-required-roles: [client]
+    parameters:
+      - $ref: "../components/common.yaml#/parameters/RequestId"
+      - $ref: "../components/common.yaml#/parameters/CorrelationId"
+      - $ref: "../components/common.yaml#/parameters/IdempotencyKey"
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: "../../schemas/json/trainer.json#/$defs/TrainerApplicationCreate"
+    responses:
+      "201":
+        description: Trainer application was submitted for review.
+        content:
+          application/json:
+            schema:
+              $ref: "../../schemas/json/trainer.json"
+      "400":
+        $ref: "../components/errors.yaml#/responses/BadRequest"
+      "401":
+        $ref: "../components/errors.yaml#/responses/Unauthorized"
+      "403":
+        $ref: "../components/errors.yaml#/responses/Forbidden"
+      "409":
+        $ref: "../components/errors.yaml#/responses/Conflict"
+
+CurrentTrainer:
+  parameters:
+    - $ref: "../components/common.yaml#/parameters/RequestId"
+    - $ref: "../components/common.yaml#/parameters/CorrelationId"
+  get:
+    operationId: getCurrentTrainerProfile
+    summary: Get the authenticated trainer's private profile projection
+    tags: [Trainers]
+    x-required-roles: [trainer]
+    responses:
+      "200":
+        description: Trainer profile.
+        content:
+          application/json:
+            schema:
+              $ref: "../../schemas/json/trainer.json"
+      "401":
+        $ref: "../components/errors.yaml#/responses/Unauthorized"
+      "403":
+        $ref: "../components/errors.yaml#/responses/Forbidden"
+      "404":
+        $ref: "../components/errors.yaml#/responses/NotFound"
+  patch:
+    operationId: updateCurrentTrainerProfile
+    summary: Update mutable trainer profile fields
+    tags: [Trainers]
+    x-required-roles: [trainer]
+    parameters:
+      - $ref: "../components/common.yaml#/parameters/IdempotencyKey"
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: "../../schemas/json/trainer.json#/$defs/TrainerProfileUpdate"
+    responses:
+      "200":
+        description: Updated trainer profile.
+        content:
+          application/json:
+            schema:
+              $ref: "../../schemas/json/trainer.json"
+      "400":
+        $ref: "../components/errors.yaml#/responses/BadRequest"
+      "401":
+        $ref: "../components/errors.yaml#/responses/Unauthorized"
+      "403":
+        $ref: "../components/errors.yaml#/responses/Forbidden"
+      "409":
+        $ref: "../components/errors.yaml#/responses/Conflict"

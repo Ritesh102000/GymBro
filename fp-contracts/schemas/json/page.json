@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.gymbro.invalid/page.json",
+  "title": "PageMetadata",
+  "description": "Cursor pagination metadata for mobile-safe incremental retrieval.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["has_more", "next_cursor"],
+  "properties": {
+    "has_more": {
+      "type": "boolean"
+    },
+    "next_cursor": {
+      "type": ["string", "null"],
+      "minLength": 1,
+      "maxLength": 512
+    }
+  }
+}

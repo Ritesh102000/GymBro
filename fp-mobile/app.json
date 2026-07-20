@@ -1,0 +1,32 @@
+{
+  "expo": {
+    "name": "GymBro",
+    "slug": "gymbro",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "scheme": "gymbro",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.riteshrajput.gymbro",
+      "infoPlist": {
+        "NSCameraUsageDescription": "GymBro uses the camera only when you choose to add a progress or verification photo.",
+        "NSPhotoLibraryUsageDescription": "GymBro accesses selected photos only after your explicit action."
+      }
+    },
+    "android": {
+      "package": "com.riteshrajput.gymbro",
+      "adaptiveIcon": { "backgroundColor": "#19162C" },
+      "permissions": ["CAMERA", "POST_NOTIFICATIONS"]
+    },
+    "web": { "bundler": "metro", "output": "static" },
+    "plugins": [
+      "expo-router",
+      ["expo-secure-store", { "configureAndroidBackup": true, "faceIDPermission": "Allow GymBro to protect your signed-in session." }],
+      ["expo-notifications", { "defaultChannel": "transactional" }],
+      ["expo-image-picker", { "photosPermission": "Select a photo to upload privately to GymBro." }]
+    ],
+    "experiments": { "typedRoutes": true },
+    "extra": { "eas": { "projectId": "00000000-0000-0000-0000-000000000000" } }
+  }
+}

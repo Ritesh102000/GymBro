@@ -1,0 +1,93 @@
+CurrentUser:
+  parameters:
+    - $ref: "../components/common.yaml#/parameters/RequestId"
+    - $ref: "../components/common.yaml#/parameters/CorrelationId"
+  get:
+    operationId: getCurrentUser
+    summary: Get the authenticated user's authorized profile
+    tags: [Users]
+    x-required-roles: [client, trainer, admin]
+    responses:
+      "200":
+        description: Current user projection.
+        headers:
+          X-Request-ID:
+            $ref: "../components/common.yaml#/headers/RequestId"
+          X-Correlation-ID:
+            $ref: "../components/common.yaml#/headers/CorrelationId"
+        content:
+          application/json:
+            schema:
+              $ref: "../../schemas/json/user.json"
+      "401":
+        $ref: "../components/errors.yaml#/responses/Unauthorized"
+      "403":
+        $ref: "../components/errors.yaml#/responses/Forbidden"
+  patch:
+    operationId: updateCurrentUser
+    summary: Update the authenticated user's mutable profile and preferences
+    tags: [Users]
+    x-required-roles: [client, trainer, admin]
+    parameters:
+      - $ref: "../components/common.yaml#/parameters/IdempotencyKey"
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: "../../schemas/json/user.json#/$defs/UserUpdate"
+    responses:
+      "200":
+        description: Updated user projection.
+        headers:
+          X-Request-ID:
+            $ref: "../components/common.yaml#/headers/RequestId"
+          X-Correlation-ID:
+            $ref: "../components/common.yaml#/headers/CorrelationId"
+          Idempotency-Replayed:
+            $ref: "../components/common.yaml#/headers/IdempotencyReplayed"
+        content:
+          application/json:
+            schema:
+              $ref: "../../schemas/json/user.json"
+      "400":
+        $ref: "../components/errors.yaml#/responses/BadRequest"
+      "401":
+        $ref: "../components/errors.yaml#/responses/Unauthorized"
+      "403":
+        $ref: "../components/errors.yaml#/responses/Forbidden"
+      "409":
+        $ref: "../components/errors.yaml#/responses/Conflict"
+
+Consents:
+  post:
+    operationId: recordConsent
+    summary: Append a versioned consent grant or withdrawal
+    description: Consent history is append-only; withdrawal never overwrites a prior grant.
+    tags: [Users]
+    x-required-roles: [client, trainer, admin]
+    parameters:
+      - $ref: "../components/common.yaml#/parameters/RequestId"
+      - $ref: "../components/common.yaml#/parameters/CorrelationId"
+      - $ref: "../components/common.yaml#/parameters/IdempotencyKey"
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: "../../schemas/json/consent.json#/$defs/ConsentCreate"
+    responses:
+      "201":
+        description: Consent decision was appended.
+        content:
+          application/json:
+            schema:
+              $ref: "../../schemas/json/consent.json"
+      "400":
+        $ref: "../components/errors.yaml#/responses/BadRequest"
+      "401":
+        $ref: "../components/errors.yaml#/responses/Unauthorized"
+      "403":
+        $ref: "../components/errors.yaml#/responses/Forbidden"
+      "409":
+        $ref: "../components/errors.yaml#/responses/Conflict"

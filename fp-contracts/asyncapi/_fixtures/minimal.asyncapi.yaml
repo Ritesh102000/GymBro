@@ -1,0 +1,33 @@
+asyncapi: 3.0.0
+info:
+  title: GymBro AsyncAPI tooling fixture
+  version: 0.0.0
+  description: Tooling-only validation and generation fixture; not a product event contract.
+channels:
+  toolingProbe:
+    address: tooling.probe
+    messages:
+      toolingProbe:
+        $ref: "#/components/messages/ToolingProbe"
+operations:
+  sendToolingProbe:
+    action: send
+    channel:
+      $ref: "#/channels/toolingProbe"
+    messages:
+      - $ref: "#/channels/toolingProbe/messages/toolingProbe"
+components:
+  messages:
+    ToolingProbe:
+      payload:
+        $ref: "#/components/schemas/ToolingProbe"
+  schemas:
+    ToolingProbe:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+      properties:
+        id:
+          type: string
+          description: Synthetic identifier used only by the tooling fixture.
