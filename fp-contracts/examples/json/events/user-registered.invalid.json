@@ -1,0 +1,19 @@
+{
+  "event_type": "user.registered",
+  "schema_version": "1.0",
+  "aggregate_type": "user",
+  "aggregate_id": "not-a-uuid",
+  "aggregate_version": 0,
+  "occurred_at": "not-a-timestamp",
+  "producer": "identity",
+  "correlation_id": "not-a-uuid",
+  "causation_id": null,
+  "trace_context": {
+    "traceparent": "invalid"
+  },
+  "payload": {
+    "user_id": "not-a-uuid",
+    "initial_role": "admin",
+    "account_status": "active"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.gymbro.invalid/events/media-uploaded.json",
+  "title": "MediaUploadedEvent",
+  "allOf": [
+    { "$ref": "../event-envelope.json" },
+    {
+      "type": "object",
+      "properties": {
+        "event_type": { "const": "media.uploaded" },
+        "payload": { "$ref": "../media-job.json" }
+      }
+    }
+  ]
+}

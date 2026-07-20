@@ -1,0 +1,65 @@
+{
+  "name": "@gymbro/contracts",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Contract-first OpenAPI, AsyncAPI, JSON Schema, and generated types for GymBro.",
+  "type": "module",
+  "sideEffects": false,
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts"
+    },
+    "./openapi": {
+      "types": "./dist/openapi/index.d.ts"
+    },
+    "./asyncapi": {
+      "types": "./dist/asyncapi/index.d.ts"
+    },
+    "./json-schema": {
+      "types": "./dist/json-schema/index.d.ts"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "CHANGELOG.md"
+  ],
+  "packageManager": "pnpm@11.15.1",
+  "engines": {
+    "node": ">=24.18.0 <25",
+    "pnpm": "11.15.1"
+  },
+  "scripts": {
+    "lint:format": "prettier --check README.md CHANGELOG.md CONTRIBUTING.md SECURITY.md package.json 'openapi/**/*.{yaml,yml,json}' 'asyncapi/**/*.{yaml,yml,json}' 'schemas/**/*.json' 'examples/**/*.json' 'codegen/**/*.ts' 'scripts/**/*.ts' 'types/**/*.ts'",
+    "lint": "pnpm run lint:format && pnpm run validate",
+    "validate": "bash scripts/validate-schemas.sh",
+    "test:examples": "tsx scripts/validate-json-schemas.ts",
+    "generate": "bash scripts/generate-types.sh",
+    "check-generated": "bash scripts/generate-types.sh --check",
+    "typecheck": "tsc --noEmit --strict --noUncheckedIndexedAccess --skipLibCheck --esModuleInterop --module NodeNext --moduleResolution NodeNext --target ES2022 --types node codegen/*.ts scripts/*.ts types/typescript/index.ts",
+    "bundle": "redocly bundle openapi/backend-api.yaml --output .artifacts/backend-api.yaml && redocly bundle openapi/ai-gateway.yaml --output .artifacts/ai-gateway.yaml",
+    "docs:build": "redocly build-docs openapi/backend-api.yaml --output .artifacts/backend-api.html",
+    "build": "bash scripts/build-package.sh",
+    "test:package": "bash scripts/test-package.sh",
+    "scan:secrets": "bash scripts/scan-secrets.sh",
+    "test": "pnpm run lint && pnpm run test:examples && pnpm run generate && pnpm run check-generated && pnpm run typecheck",
+    "prepack": "pnpm run build"
+  },
+  "devDependencies": {
+    "@apidevtools/json-schema-ref-parser": "15.5.0",
+    "@asyncapi/modelina": "5.10.1",
+    "@asyncapi/parser": "3.6.0",
+    "@redocly/cli": "2.39.0",
+    "@types/node": "24.13.3",
+    "ajv": "8.20.0",
+    "ajv-cli": "5.0.0",
+    "ajv-formats": "3.0.1",
+    "glob": "13.0.6",
+    "json-schema-to-typescript": "15.0.4",
+    "openapi-typescript": "7.13.0",
+    "prettier": "3.9.5",
+    "tsx": "4.23.1",
+    "typescript": "5.9.3"
+  }
+}

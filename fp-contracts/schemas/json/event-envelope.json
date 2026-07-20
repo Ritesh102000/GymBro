@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.gymbro.invalid/event-envelope.json",
+  "title": "EventEnvelope",
+  "description": "PII-minimized, at-least-once domain event envelope.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "event_id",
+    "event_type",
+    "schema_version",
+    "aggregate_type",
+    "aggregate_id",
+    "aggregate_version",
+    "occurred_at",
+    "producer",
+    "correlation_id",
+    "causation_id",
+    "trace_context",
+    "payload"
+  ],
+  "properties": {
+    "event_id": { "type": "string", "format": "uuid" },
+    "event_type": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+$"
+    },
+    "schema_version": { "type": "string", "pattern": "^[1-9][0-9]*\\.[0-9]+$" },
+    "aggregate_type": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+    "aggregate_id": { "type": "string", "format": "uuid" },
+    "aggregate_version": { "type": "integer", "minimum": 1 },
+    "occurred_at": { "type": "string", "format": "date-time" },
+    "producer": {
+      "type": "string",
+      "pattern": "^fp-backend\\.[a-z][a-z0-9_-]*$"
+    },
+    "correlation_id": { "type": "string", "format": "uuid" },
+    "causation_id": { "type": ["string", "null"], "format": "uuid" },
+    "trace_context": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["traceparent"],
+      "properties": {
+        "traceparent": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{2}-[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{2}$"
+        },
+        "tracestate": { "type": ["string", "null"], "maxLength": 512 }
+      }
+    },
+    "payload": { "type": "object" }
+  }
+}

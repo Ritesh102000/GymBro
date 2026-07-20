@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.gymbro.invalid/events/privacy-tombstone.json",
+  "title": "PrivacyTombstoneEvent",
+  "allOf": [
+    { "$ref": "../event-envelope.json" },
+    {
+      "type": "object",
+      "properties": {
+        "event_type": { "const": "privacy.tombstone_requested" },
+        "aggregate_type": { "const": "privacy_request" },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "request_id",
+            "subject_reference",
+            "scope",
+            "request_version",
+            "legal_hold_disposition"
+          ],
+          "properties": {
+            "request_id": { "type": "string", "format": "uuid" },
+            "subject_reference": {
+              "type": "string",
+              "description": "Opaque protected reference; never copied PII.",
+              "minLength": 16,
+              "maxLength": 128
+            },
+            "scope": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "enum": [
+                  "identity",
+                  "users",
+                  "trainers",
+                  "media",
+                  "notifications",
+                  "analytics"
+                ]
+              }
+            },
+            "request_version": { "type": "integer", "minimum": 1 },
+            "legal_hold_disposition": {
+              "type": "string",
+              "enum": ["none", "partial_retention", "blocked"]
+            }
+          }
+        }
+      }
+    }
+  ]
+}

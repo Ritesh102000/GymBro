@@ -1,0 +1,19 @@
+name: ci
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: 0.9.21
+      - run: uv sync --frozen
+      - run: make check
+      - run: make eval
+      - run: docker build -t fp-ai-gateway:${{ github.sha }} .

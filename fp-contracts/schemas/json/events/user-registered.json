@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.gymbro.invalid/events/user-registered.json",
+  "title": "UserRegisteredEvent",
+  "allOf": [
+    { "$ref": "../event-envelope.json" },
+    {
+      "type": "object",
+      "properties": {
+        "event_type": { "const": "user.registered" },
+        "aggregate_type": { "const": "user" },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["user_id", "initial_role", "account_status"],
+          "properties": {
+            "user_id": { "type": "string", "format": "uuid" },
+            "initial_role": { "type": "string", "const": "client" },
+            "account_status": {
+              "type": "string",
+              "enum": ["pending_verification", "active"]
+            }
+          }
+        }
+      }
+    }
+  ]
+}

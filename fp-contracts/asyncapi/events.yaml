@@ -1,0 +1,146 @@
+asyncapi: 3.0.0
+info:
+  title: GymBro Foundation Domain Events
+  version: 0.1.0
+  description: >-
+    PII-minimized immutable foundation facts delivered at least once. Consumers deduplicate by
+    event_id and never assume ordering across aggregates or exactly-once delivery.
+channels:
+  userRegistered:
+    address: identity.user.registered.v1
+    messages:
+      userRegistered:
+        $ref: "#/components/messages/UserRegistered"
+  userUpdated:
+    address: users.user.updated.v1
+    messages:
+      userUpdated:
+        $ref: "#/components/messages/UserUpdated"
+  trainerApplied:
+    address: verification.trainer.applied.v1
+    messages:
+      trainerApplied:
+        $ref: "#/components/messages/TrainerApplied"
+  trainerVerified:
+    address: verification.trainer.verified.v1
+    messages:
+      trainerVerified:
+        $ref: "#/components/messages/TrainerVerified"
+  privacyTombstoneRequested:
+    address: privacy.tombstone.requested.v1
+    messages:
+      privacyTombstoneRequested:
+        $ref: "#/components/messages/PrivacyTombstoneRequested"
+  mediaUploaded:
+    address: media.uploaded.v1
+    messages:
+      mediaUploaded:
+        $ref: "#/components/messages/MediaUploaded"
+operations:
+  publishUserRegistered:
+    action: send
+    channel:
+      $ref: "#/channels/userRegistered"
+    messages:
+      - $ref: "#/channels/userRegistered/messages/userRegistered"
+  publishUserUpdated:
+    action: send
+    channel:
+      $ref: "#/channels/userUpdated"
+    messages:
+      - $ref: "#/channels/userUpdated/messages/userUpdated"
+  publishTrainerApplied:
+    action: send
+    channel:
+      $ref: "#/channels/trainerApplied"
+    messages:
+      - $ref: "#/channels/trainerApplied/messages/trainerApplied"
+  publishTrainerVerified:
+    action: send
+    channel:
+      $ref: "#/channels/trainerVerified"
+    messages:
+      - $ref: "#/channels/trainerVerified/messages/trainerVerified"
+  publishPrivacyTombstoneRequested:
+    action: send
+    channel:
+      $ref: "#/channels/privacyTombstoneRequested"
+    messages:
+      - $ref: "#/channels/privacyTombstoneRequested/messages/privacyTombstoneRequested"
+  publishMediaUploaded:
+    action: send
+    channel:
+      $ref: "#/channels/mediaUploaded"
+    messages:
+      - $ref: "#/channels/mediaUploaded/messages/mediaUploaded"
+components:
+  schemas:
+    TransportHeaders:
+      type: object
+      additionalProperties: false
+      required: [delivery_attempt]
+      properties:
+        delivery_attempt:
+          type: integer
+          minimum: 1
+        original_event_id:
+          type: string
+          format: uuid
+        dlq_reason:
+          type: string
+          maxLength: 200
+  messages:
+    UserRegistered:
+      name: user.registered
+      title: User registered
+      headers:
+        $ref: "#/components/schemas/TransportHeaders"
+      payload:
+        $ref: "../schemas/json/events/user-registered.json"
+      x-deduplication-key: event_id
+      x-delivery-semantics: at-least-once
+    UserUpdated:
+      name: user.updated
+      title: User updated
+      headers:
+        $ref: "#/components/schemas/TransportHeaders"
+      payload:
+        $ref: "../schemas/json/events/user-updated.json"
+      x-deduplication-key: event_id
+      x-delivery-semantics: at-least-once
+    TrainerApplied:
+      name: trainer.applied
+      title: Trainer applied
+      headers:
+        $ref: "#/components/schemas/TransportHeaders"
+      payload:
+        $ref: "../schemas/json/events/trainer-applied.json"
+      x-deduplication-key: event_id
+      x-delivery-semantics: at-least-once
+    TrainerVerified:
+      name: trainer.verified
+      title: Trainer verification decided
+      headers:
+        $ref: "#/components/schemas/TransportHeaders"
+      payload:
+        $ref: "../schemas/json/events/trainer-verified.json"
+      x-deduplication-key: event_id
+      x-delivery-semantics: at-least-once
+    PrivacyTombstoneRequested:
+      name: privacy.tombstone_requested
+      title: Privacy tombstone requested
+      headers:
+        $ref: "#/components/schemas/TransportHeaders"
+      payload:
+        $ref: "../schemas/json/events/privacy-tombstone.json"
+      x-deduplication-key: event_id
+      x-delivery-semantics: at-least-once
+    MediaUploaded:
+      name: media.uploaded
+      title: Quarantined media upload completed
+      headers:
+        $ref: "#/components/schemas/TransportHeaders"
+      payload:
+        $ref: "../schemas/json/events/media-uploaded.json"
+      x-deduplication-key: event_id
+      x-delivery-semantics: at-least-once

@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.gymbro.invalid/schemas/ai-workout-suggestion.json",
+  "title": "AiWorkoutSuggestion",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "status",
+    "title",
+    "exercises",
+    "safety_notes",
+    "unsupported_items",
+    "requires_trainer_review",
+    "disclaimer"
+  ],
+  "properties": {
+    "status": { "enum": ["suggestion", "refused", "incomplete"] },
+    "title": { "type": "string" },
+    "exercises": { "type": "array", "items": { "type": "object" } },
+    "safety_notes": { "type": "array", "items": { "type": "string" } },
+    "unsupported_items": { "type": "array", "items": { "type": "string" } },
+    "requires_trainer_review": { "const": true },
+    "disclaimer": { "type": "string", "minLength": 10 }
+  }
+}

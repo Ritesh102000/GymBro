@@ -1,0 +1,90 @@
+name: Backend CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16.10-alpine
+        env:
+          POSTGRES_DB: fp_test
+          POSTGRES_USER: fp
+          POSTGRES_PASSWORD: ci-postgres-only
+        ports: [5432:5432]
+        options: >-
+          --health-cmd "pg_isready -U fp -d fp_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 20
+      redis:
+        image: redis:7.4.5-alpine
+        ports: [6379:6379]
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 20
+    env:
+      NODE_ENV: test
+      SERVICE_NAME: fp-ci
+      DATABASE_URL: postgresql://fp:ci-postgres-only@127.0.0.1:5432/fp_test?schema=public
+      SHADOW_DATABASE_URL: postgresql://fp:ci-postgres-only@127.0.0.1:5432/fp_shadow?schema=public
+      REDIS_URL: redis://127.0.0.1:6379/1
+      IDENTITY_PROVIDER: fake
+      JWT_ISSUER: fp-ci
+      JWT_AUDIENCE: fp-mobile
+      JWT_SECRET: ci-only-signing-secret-with-at-least-32-characters
+      OTP_TEST_CODE: '123456'
+      RUN_TESTCONTAINERS: 'true'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.15.1
+          run_install: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.18.0
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm db:generate
+      - name: Create migration shadow database
+        run: PGPASSWORD=ci-postgres-only createdb -h 127.0.0.1 -U fp fp_shadow
+      - run: pnpm db:migrate
+      - run: pnpm db:seed
+      - run: pnpm contracts:check
+      - run: pnpm security:secrets
+      - run: pnpm lint
+      - run: pnpm format:check
+      - run: pnpm typecheck
+      - run: pnpm test:unit
+      - run: pnpm test:integration
+      - run: pnpm test:e2e
+      - run: pnpm test:coverage
+      - run: pnpm build
+      - name: Verify migrations represent the Prisma schema
+        run: >-
+          pnpm exec prisma migrate diff
+          --from-migrations prisma/migrations
+          --to-schema-datamodel prisma/schema.prisma
+          --shadow-database-url "$SHADOW_DATABASE_URL"
+          --exit-code
+      - run: pnpm audit --prod --audit-level critical
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: foundation-test-evidence
+          path: |
+            coverage/
+            test-results/
+          if-no-files-found: ignore
+          retention-days: 14

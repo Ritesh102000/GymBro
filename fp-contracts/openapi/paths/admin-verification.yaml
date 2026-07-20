@@ -1,0 +1,101 @@
+Applications:
+  get:
+    operationId: listTrainerApplicationsForReview
+    summary: List trainer applications visible to an authorized administrator
+    tags: [Admin trainer verification]
+    x-required-roles: [admin]
+    x-admin-mfa-required: true
+    parameters:
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum: [submitted, under_review, approved, rejected, appeal_pending]
+    responses:
+      "200":
+        description: Ordered trainer review queue.
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [data]
+              properties:
+                data:
+                  type: array
+                  items: { $ref: "../../schemas/json/trainer.json" }
+      "401": { $ref: "../components/errors.yaml#/responses/Unauthorized" }
+      "403": { $ref: "../components/errors.yaml#/responses/Forbidden" }
+
+Application:
+  get:
+    operationId: getTrainerApplicationForReview
+    summary: Get a trainer application assigned or visible to an authorized administrator
+    tags: [Admin trainer verification]
+    x-required-roles: [admin]
+    x-admin-mfa-required: true
+    parameters:
+      - $ref: "../components/common.yaml#/parameters/RequestId"
+      - $ref: "../components/common.yaml#/parameters/CorrelationId"
+      - $ref: "#/parameters/ApplicationId"
+    responses:
+      "200":
+        description: Review projection with protected evidence references, never raw files.
+        content:
+          application/json:
+            schema:
+              $ref: "../../schemas/json/trainer.json"
+      "401":
+        $ref: "../components/errors.yaml#/responses/Unauthorized"
+      "403":
+        $ref: "../components/errors.yaml#/responses/Forbidden"
+      "404":
+        $ref: "../components/errors.yaml#/responses/NotFound"
+
+Decision:
+  post:
+    operationId: decideTrainerApplication
+    summary: Approve or reject a trainer application with an immutable reason
+    tags: [Admin trainer verification]
+    x-required-roles: [admin]
+    x-admin-mfa-required: true
+    x-recent-authentication:
+      maximum_age_seconds: 900
+      mfa_required_for_admin: true
+    parameters:
+      - $ref: "../components/common.yaml#/parameters/RequestId"
+      - $ref: "../components/common.yaml#/parameters/CorrelationId"
+      - $ref: "../components/common.yaml#/parameters/IdempotencyKey"
+      - $ref: "#/parameters/ApplicationId"
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: "../../schemas/json/trainer.json#/$defs/TrainerDecision"
+    responses:
+      "200":
+        description: The decision was applied atomically and audited.
+        content:
+          application/json:
+            schema:
+              $ref: "../../schemas/json/trainer.json"
+      "400":
+        $ref: "../components/errors.yaml#/responses/BadRequest"
+      "401":
+        $ref: "../components/errors.yaml#/responses/Unauthorized"
+      "403":
+        $ref: "../components/errors.yaml#/responses/Forbidden"
+      "404":
+        $ref: "../components/errors.yaml#/responses/NotFound"
+      "409":
+        $ref: "../components/errors.yaml#/responses/Conflict"
+
+parameters:
+  ApplicationId:
+    name: application_id
+    in: path
+    required: true
+    schema:
+      $ref: "../components/common.yaml#/schemas/Uuid"

@@ -1,0 +1,74 @@
+Conversations:
+  get:
+    operationId: listConversations
+    summary: List authorized conversations
+    tags: [Communication]
+    responses:
+      "200":
+        description: Authorized conversations.
+        content:
+          {
+            application/json:
+              { schema: { type: object, additionalProperties: true } },
+          }
+      "401": { $ref: "../components/errors.yaml#/responses/Unauthorized" }
+Messages:
+  get:
+    operationId: listMessages
+    summary: Catch up ordered conversation messages
+    tags: [Communication]
+    parameters:
+      - {
+          name: conversation_id,
+          in: path,
+          required: true,
+          schema: { type: string, format: uuid },
+        }
+      - { name: after, in: query, schema: { type: string, format: date-time } }
+    responses:
+      "200":
+        description: Ordered messages.
+        content:
+          {
+            application/json:
+              { schema: { type: object, additionalProperties: true } },
+          }
+      "403": { $ref: "../components/errors.yaml#/responses/Forbidden" }
+  post:
+    operationId: sendMessage
+    summary: Idempotently send a message with a client message UUID
+    tags: [Communication]
+    parameters:
+      - {
+          name: conversation_id,
+          in: path,
+          required: true,
+          schema: { type: string, format: uuid },
+        }
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required: [client_message_id, body]
+            properties:
+              client_message_id: { type: string, format: uuid }
+              body: { type: string, maxLength: 4000 }
+              attachment_media_ids:
+                {
+                  type: array,
+                  items: { type: string, format: uuid },
+                  maxItems: 8,
+                }
+    responses:
+      "201":
+        description: Persisted message.
+        content:
+          {
+            application/json:
+              { schema: { type: object, additionalProperties: true } },
+          }
+      "422":
+        { $ref: "../components/errors.yaml#/responses/UnprocessableEntity" }

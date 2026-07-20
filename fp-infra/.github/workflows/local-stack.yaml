@@ -1,0 +1,31 @@
+name: Local infrastructure
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: make validate
+      - run: make lint-shell
+      - run: make shellcheck
+      - run: make up
+      - run: make status
+      - name: Verify PostgreSQL and Redis
+        run: |
+          docker compose --env-file docker/local/.env -f docker/local/docker-compose.yml exec -T postgres psql -U fp -d fp -c 'SELECT 1'
+          docker compose --env-file docker/local/.env -f docker/local/docker-compose.yml exec -T redis sh -lc 'redis-cli -a "$REDIS_PASSWORD" --no-auth-warning ping'
+      - name: Verify SQS redrive policy
+        run: |
+          queue_url="$(docker compose --env-file docker/local/.env -f docker/local/docker-compose.yml exec -T localstack awslocal sqs get-queue-url --queue-name fp-media-jobs --query QueueUrl --output text | tr -d '\r')"
+          docker compose --env-file docker/local/.env -f docker/local/docker-compose.yml exec -T localstack awslocal sqs get-queue-attributes --queue-url "$queue_url" --attribute-names RedrivePolicy
+      - if: always()
+        run: make down

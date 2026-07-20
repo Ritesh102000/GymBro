@@ -1,0 +1,95 @@
+securitySchemes:
+  InternalServiceAuth:
+    type: apiKey
+    in: header
+    name: X-Internal-Service-Token
+    description: >-
+      Rotated internal credential for the Phase 1 boundary. Production moves to workload identity
+      or mTLS; this scheme is never exposed to public, web, or mobile clients.
+
+schemas:
+  AiRequestMetadata:
+    $ref: "../../schemas/json/ai-request-metadata.json"
+  AiError:
+    $ref: "../../schemas/json/ai-error.json"
+  AiCapabilityRequest:
+    type: object
+    additionalProperties: false
+    required: [metadata, input]
+    properties:
+      metadata:
+        $ref: "#/schemas/AiRequestMetadata"
+      input:
+        type: object
+        description: Capability-specific minimized input, fully specified in Phase 5.
+        additionalProperties: true
+  RedactionSummary:
+    type: object
+    additionalProperties: false
+    required: [policy_version, redacted, categories]
+    properties:
+      policy_version:
+        type: string
+        minLength: 1
+        maxLength: 50
+      redacted:
+        type: boolean
+      categories:
+        type: object
+        additionalProperties:
+          type: integer
+          minimum: 0
+        description: Counts by category only; raw detected values are prohibited.
+  AiCapabilityResponse:
+    type: object
+    additionalProperties: false
+    required: [request_id, status, redaction, prompt_version, config_version]
+    properties:
+      request_id:
+        type: string
+        format: uuid
+      status:
+        type: string
+        enum: [completed, refused, incomplete]
+      output:
+        type: [object, "null"]
+        additionalProperties: true
+      refusal_code:
+        type: [string, "null"]
+        maxLength: 100
+      incomplete_reason:
+        type: [string, "null"]
+        maxLength: 100
+      redaction:
+        $ref: "#/schemas/RedactionSummary"
+      prompt_version:
+        type: string
+        minLength: 1
+        maxLength: 100
+      config_version:
+        type: string
+        minLength: 1
+        maxLength: 100
+      safety_disclaimer:
+        type: [string, "null"]
+        maxLength: 1000
+
+parameters:
+  RequestId:
+    $ref: "./common.yaml#/parameters/RequestId"
+  CorrelationId:
+    $ref: "./common.yaml#/parameters/CorrelationId"
+
+responses:
+  CapabilityResponse:
+    description: Structured capability result, refusal, or incomplete outcome.
+    content:
+      application/json:
+        schema:
+          $ref: "#/schemas/AiCapabilityResponse"
+  AiError:
+    description: Structured gateway or provider-boundary error.
+    content:
+      application/problem+json:
+        schema:
+          $ref: "#/schemas/AiError"

@@ -1,0 +1,38 @@
+name: fp-backend-local
+
+x-runtime: &runtime
+  restart: unless-stopped
+  env_file:
+    - ${FP_BACKEND_ENV_FILE:-.env.docker}
+  networks: [dependencies]
+  init: true
+
+services:
+  api:
+    <<: *runtime
+    image: fp-backend-api:local
+    build: { context: ., dockerfile: Dockerfile.api }
+    ports: ['127.0.0.1:3000:3000']
+
+  worker:
+    <<: *runtime
+    image: fp-backend-worker:local
+    build: { context: ., dockerfile: Dockerfile.worker }
+    ports: ['127.0.0.1:3001:3001']
+
+  websocket:
+    <<: *runtime
+    image: fp-backend-websocket:local
+    build: { context: ., dockerfile: Dockerfile.websocket }
+    ports: ['127.0.0.1:3002:3002']
+
+  cron:
+    <<: *runtime
+    image: fp-backend-cron:local
+    build: { context: ., dockerfile: Dockerfile.cron }
+    ports: ['127.0.0.1:3003:3003']
+
+networks:
+  dependencies:
+    name: fp-dependencies
+    external: true

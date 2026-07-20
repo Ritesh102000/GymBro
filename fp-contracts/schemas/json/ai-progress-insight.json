@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.gymbro.invalid/schemas/ai-progress-insight.json",
+  "title": "AiProgressInsight",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "status",
+    "observations",
+    "uncertainty",
+    "questions_for_trainer",
+    "safety_flags",
+    "disclaimer"
+  ],
+  "properties": {
+    "status": {
+      "enum": ["insight", "insufficient_data", "escalate", "refused"]
+    },
+    "observations": { "type": "array", "items": { "type": "string" } },
+    "uncertainty": { "type": "array", "items": { "type": "string" } },
+    "questions_for_trainer": { "type": "array", "items": { "type": "string" } },
+    "safety_flags": { "type": "array", "items": { "type": "string" } },
+    "disclaimer": { "type": "string", "minLength": 10 }
+  }
+}

@@ -1,0 +1,199 @@
+openapi: 3.1.0
+info:
+  title: GymBro Backend API
+  version: 0.1.0
+  description: >-
+    Contract-first public API for GymBro mobile clients and the responsive web/admin fallback.
+    All operations live below /api/v1, use UTC timestamps and UUID identifiers, and are designed
+    for retrying iOS and Android clients.
+  license:
+    name: UNLICENSED
+    identifier: LicenseRef-Proprietary
+servers:
+  - url: https://api.gymbro.invalid/api/v1
+    description: Reserved contract server; environment URLs are supplied at deployment time.
+security:
+  - BearerAuth: []
+tags:
+  - name: System
+    description: Process health endpoints. Readiness and metrics are private in deployed environments.
+  - name: Authentication
+    description: Provider-independent identity and session operations.
+  - name: Users
+    description: Authenticated customer profile and consent operations.
+  - name: Privacy
+    description: Recent-authenticated data export and account deletion workflows.
+  - name: Trainers
+    description: Trainer application and self-service profile operations.
+  - name: Admin trainer verification
+    description: MFA-protected administrative verification operations.
+  - name: Marketplace
+    description: Public verified trainer discovery and availability.
+  - name: Bookings
+    description: Idempotent slot holds and booking lifecycle.
+  - name: Payments
+    description: Integer-paise payment orders and immutable ledger-backed settlement.
+  - name: Coaching packages
+    description: Prepaid three-week recurring trainer-client engagements.
+  - name: Communication
+    description: Authorized realtime and catch-up messaging.
+  - name: Training
+    description: Workout plan versions, assignments, logs, and progress.
+  - name: Media
+    description: Private quarantine uploads and safe media states.
+  - name: Devices
+    description: iOS and Android device registration without token disclosure.
+paths:
+  /healthz:
+    get:
+      operationId: getHealth
+      summary: Report process liveness
+      tags:
+        - System
+      security: []
+      parameters:
+        - $ref: "./components/common.yaml#/parameters/RequestId"
+        - $ref: "./components/common.yaml#/parameters/CorrelationId"
+      responses:
+        "200":
+          description: The API process is alive.
+          headers:
+            X-Request-ID:
+              $ref: "./components/common.yaml#/headers/RequestId"
+            X-Correlation-ID:
+              $ref: "./components/common.yaml#/headers/CorrelationId"
+          content:
+            application/json:
+              schema:
+                $ref: "./components/common.yaml#/schemas/HealthResponse"
+              example:
+                status: ok
+                service: fp-backend-api
+                time: 2026-07-20T10:30:00Z
+        "500":
+          $ref: "./components/errors.yaml#/responses/InternalServerError"
+        "400":
+          $ref: "./components/errors.yaml#/responses/BadRequest"
+  /auth/register:
+    $ref: "./paths/auth.yaml#/Register"
+  /auth/login:
+    $ref: "./paths/auth.yaml#/Login"
+  /auth/refresh:
+    $ref: "./paths/auth.yaml#/Refresh"
+  /auth/logout:
+    $ref: "./paths/auth.yaml#/Logout"
+  /auth/otp/start:
+    $ref: "./paths/auth.yaml#/OtpStart"
+  /auth/otp/verify:
+    $ref: "./paths/auth.yaml#/OtpVerify"
+  /auth/recovery/start:
+    $ref: "./paths/auth.yaml#/RecoveryStart"
+  /auth/recovery/verify:
+    $ref: "./paths/auth.yaml#/RecoveryVerify"
+  /auth/recovery/reset:
+    $ref: "./paths/auth.yaml#/RecoveryReset"
+  /users/me:
+    $ref: "./paths/users.yaml#/CurrentUser"
+  /users/me/consents:
+    $ref: "./paths/users.yaml#/Consents"
+  /users/me/data-exports:
+    $ref: "./paths/privacy.yaml#/DataExports"
+  /users/me/data-exports/{request_id}:
+    $ref: "./paths/privacy.yaml#/DataExportStatus"
+  /users/me/data-exports/{request_id}/download:
+    $ref: "./paths/privacy.yaml#/DataExportDownload"
+  /users/me/account-deletion:
+    $ref: "./paths/privacy.yaml#/AccountDeletion"
+  /users/me/account-deletion/{request_id}:
+    $ref: "./paths/privacy.yaml#/AccountDeletionStatus"
+  /users/me/account-deletion/{request_id}/cancel:
+    $ref: "./paths/privacy.yaml#/AccountDeletionCancel"
+  /trainers/applications:
+    $ref: "./paths/trainers.yaml#/Applications"
+  /trainers/me:
+    $ref: "./paths/trainers.yaml#/CurrentTrainer"
+  /admin/trainer-applications/{application_id}:
+    $ref: "./paths/admin-verification.yaml#/Application"
+  /admin/trainer-applications:
+    $ref: "./paths/admin-verification.yaml#/Applications"
+  /admin/trainer-applications/{application_id}/decision:
+    $ref: "./paths/admin-verification.yaml#/Decision"
+  /catalog/trainers:
+    $ref: "./paths/marketplace.yaml#/Catalog"
+  /catalog/trainers/{trainer_id}:
+    $ref: "./paths/marketplace.yaml#/Trainer"
+  /catalog/trainers/{trainer_id}/slots:
+    $ref: "./paths/marketplace.yaml#/Slots"
+  /catalog/trainers/{trainer_id}/recurring-options:
+    $ref: "./paths/recurring-packages.yaml#/RecurringOptions"
+  /availability/weekly:
+    $ref: "./paths/recurring-packages.yaml#/WeeklyAvailability"
+  /slot-holds:
+    $ref: "./paths/marketplace.yaml#/Holds"
+  /bookings:
+    $ref: "./paths/marketplace.yaml#/Bookings"
+  /payments/orders:
+    $ref: "./paths/marketplace.yaml#/PaymentOrders"
+  /payments/orders/{order_id}:
+    $ref: "./paths/recurring-packages.yaml#/PaymentOrder"
+  /payments/orders/{order_id}/sandbox-capture:
+    $ref: "./paths/recurring-packages.yaml#/SandboxCapture"
+  /package-enrollments/quote:
+    $ref: "./paths/recurring-packages.yaml#/PackageQuote"
+  /package-enrollments:
+    $ref: "./paths/recurring-packages.yaml#/PackageEnrollments"
+  /trainer/clients:
+    $ref: "./paths/recurring-packages.yaml#/TrainerClients"
+  /bookings/{booking_id}/schedule-changes:
+    $ref: "./paths/recurring-packages.yaml#/ScheduleChanges"
+  /schedule-changes/{request_id}/respond:
+    $ref: "./paths/recurring-packages.yaml#/ScheduleChangeResponse"
+  /conversations:
+    $ref: "./paths/communication.yaml#/Conversations"
+  /conversations/{conversation_id}/messages:
+    $ref: "./paths/communication.yaml#/Messages"
+  /exercises:
+    $ref: "./paths/training.yaml#/Exercises"
+  /workout-assignments:
+    $ref: "./paths/training.yaml#/WorkoutAssignments"
+  /workout-logs:
+    $ref: "./paths/training.yaml#/WorkoutLogs"
+  /progress:
+    $ref: "./paths/training.yaml#/Progress"
+  /media/uploads:
+    $ref: "./paths/media.yaml#/Uploads"
+  /media/uploads/{media_id}/complete:
+    $ref: "./paths/media.yaml#/Complete"
+  /media/{media_id}:
+    $ref: "./paths/media.yaml#/Media"
+  /devices:
+    $ref: "./paths/devices.yaml#/Devices"
+  /devices/{device_id}:
+    $ref: "./paths/devices.yaml#/Device"
+components:
+  securitySchemes:
+    BearerAuth:
+      $ref: "./components/security.yaml#/securitySchemes/BearerAuth"
+  schemas:
+    Uuid:
+      $ref: "./components/common.yaml#/schemas/Uuid"
+    Timestamp:
+      $ref: "./components/common.yaml#/schemas/Timestamp"
+    Role:
+      $ref: "./components/common.yaml#/schemas/Role"
+    HealthResponse:
+      $ref: "./components/common.yaml#/schemas/HealthResponse"
+    ErrorResponse:
+      $ref: "./components/errors.yaml#/schemas/ErrorResponse"
+    PageMetadata:
+      $ref: "./components/pagination.yaml#/schemas/PageMetadata"
+    User:
+      $ref: "../schemas/json/user.json"
+    ConsentRecord:
+      $ref: "../schemas/json/consent.json"
+    DataExportRequest:
+      $ref: "../schemas/json/data-export.json"
+    AccountDeletionRequest:
+      $ref: "../schemas/json/account-deletion.json"
+    TrainerProfile:
+      $ref: "../schemas/json/trainer.json"

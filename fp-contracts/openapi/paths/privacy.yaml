@@ -1,0 +1,201 @@
+DataExports:
+  post:
+    operationId: requestDataExport
+    summary: Request an asynchronous personal-data export
+    tags: [Privacy]
+    x-required-roles: [client, trainer, admin]
+    x-recent-authentication:
+      maximum_age_seconds: 900
+      mfa_required_for_admin: true
+    parameters:
+      - $ref: "../components/common.yaml#/parameters/RequestId"
+      - $ref: "../components/common.yaml#/parameters/CorrelationId"
+      - $ref: "../components/common.yaml#/parameters/IdempotencyKey"
+    requestBody:
+      required: false
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            properties:
+              format:
+                type: string
+                enum: [json]
+                default: json
+    responses:
+      "202":
+        description: Export collection was scheduled.
+        content:
+          application/json:
+            schema:
+              $ref: "../../schemas/json/data-export.json"
+      "401":
+        $ref: "../components/errors.yaml#/responses/Unauthorized"
+      "403":
+        $ref: "../components/errors.yaml#/responses/Forbidden"
+      "409":
+        $ref: "../components/errors.yaml#/responses/Conflict"
+
+DataExportStatus:
+  parameters:
+    - $ref: "../components/common.yaml#/parameters/RequestId"
+    - $ref: "../components/common.yaml#/parameters/CorrelationId"
+    - $ref: "#/parameters/RequestPathId"
+  get:
+    operationId: getDataExportStatus
+    summary: Get the authenticated user's export status
+    tags: [Privacy]
+    x-required-roles: [client, trainer, admin]
+    responses:
+      "200":
+        description: Current export status.
+        content:
+          application/json:
+            schema:
+              $ref: "../../schemas/json/data-export.json"
+      "401":
+        $ref: "../components/errors.yaml#/responses/Unauthorized"
+      "404":
+        $ref: "../components/errors.yaml#/responses/NotFound"
+
+DataExportDownload:
+  get:
+    operationId: createDataExportDownload
+    summary: Create a short-lived authorized export download
+    tags: [Privacy]
+    x-required-roles: [client, trainer, admin]
+    x-recent-authentication:
+      maximum_age_seconds: 900
+      mfa_required_for_admin: true
+    parameters:
+      - $ref: "../components/common.yaml#/parameters/RequestId"
+      - $ref: "../components/common.yaml#/parameters/CorrelationId"
+      - $ref: "#/parameters/RequestPathId"
+    responses:
+      "200":
+        description: Short-lived download metadata. Data is never attached to a notification.
+        content:
+          application/json:
+            schema:
+              $ref: "#/schemas/ExportDownload"
+      "401":
+        $ref: "../components/errors.yaml#/responses/Unauthorized"
+      "403":
+        $ref: "../components/errors.yaml#/responses/Forbidden"
+      "404":
+        $ref: "../components/errors.yaml#/responses/NotFound"
+      "409":
+        $ref: "../components/errors.yaml#/responses/Conflict"
+
+AccountDeletion:
+  post:
+    operationId: requestAccountDeletion
+    summary: Request account deletion or lawful anonymization
+    tags: [Privacy]
+    x-required-roles: [client, trainer, admin]
+    x-recent-authentication:
+      maximum_age_seconds: 900
+      mfa_required_for_admin: true
+    parameters:
+      - $ref: "../components/common.yaml#/parameters/RequestId"
+      - $ref: "../components/common.yaml#/parameters/CorrelationId"
+      - $ref: "../components/common.yaml#/parameters/IdempotencyKey"
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required: [acknowledged]
+            properties:
+              acknowledged:
+                type: boolean
+                const: true
+              reason:
+                type: string
+                maxLength: 500
+    responses:
+      "202":
+        description: Deletion workflow was scheduled, subject to documented retention and legal hold.
+        content:
+          application/json:
+            schema:
+              $ref: "../../schemas/json/account-deletion.json"
+      "401":
+        $ref: "../components/errors.yaml#/responses/Unauthorized"
+      "403":
+        $ref: "../components/errors.yaml#/responses/Forbidden"
+      "409":
+        $ref: "../components/errors.yaml#/responses/Conflict"
+
+AccountDeletionStatus:
+  get:
+    operationId: getAccountDeletionStatus
+    summary: Get an account-deletion request status and lawful retention exceptions
+    tags: [Privacy]
+    x-required-roles: [client, trainer, admin]
+    parameters:
+      - $ref: "../components/common.yaml#/parameters/RequestId"
+      - $ref: "../components/common.yaml#/parameters/CorrelationId"
+      - $ref: "#/parameters/RequestPathId"
+    responses:
+      "200":
+        description: Current deletion status.
+        content:
+          application/json:
+            schema:
+              $ref: "../../schemas/json/account-deletion.json"
+      "401":
+        $ref: "../components/errors.yaml#/responses/Unauthorized"
+      "404":
+        $ref: "../components/errors.yaml#/responses/NotFound"
+
+AccountDeletionCancel:
+  post:
+    operationId: cancelAccountDeletion
+    summary: Cancel a deletion request while policy still permits cancellation
+    tags: [Privacy]
+    x-required-roles: [client, trainer, admin]
+    x-recent-authentication:
+      maximum_age_seconds: 900
+      mfa_required_for_admin: true
+    parameters:
+      - $ref: "../components/common.yaml#/parameters/RequestId"
+      - $ref: "../components/common.yaml#/parameters/CorrelationId"
+      - $ref: "../components/common.yaml#/parameters/IdempotencyKey"
+      - $ref: "#/parameters/RequestPathId"
+    responses:
+      "200":
+        description: The deletion request was cancelled.
+        content:
+          application/json:
+            schema:
+              $ref: "../../schemas/json/account-deletion.json"
+      "401":
+        $ref: "../components/errors.yaml#/responses/Unauthorized"
+      "403":
+        $ref: "../components/errors.yaml#/responses/Forbidden"
+      "409":
+        $ref: "../components/errors.yaml#/responses/Conflict"
+
+parameters:
+  RequestPathId:
+    name: request_id
+    in: path
+    required: true
+    schema:
+      $ref: "../components/common.yaml#/schemas/Uuid"
+
+schemas:
+  ExportDownload:
+    type: object
+    additionalProperties: false
+    required: [url, expires_at]
+    properties:
+      url:
+        type: string
+        format: uri
+      expires_at:
+        $ref: "../components/common.yaml#/schemas/Timestamp"

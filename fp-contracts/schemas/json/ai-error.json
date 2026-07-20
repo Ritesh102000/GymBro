@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.gymbro.invalid/ai-error.json",
+  "title": "AiError",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["request_id", "status", "code", "message", "retryable"],
+  "properties": {
+    "request_id": { "type": "string", "format": "uuid" },
+    "status": { "type": "string", "const": "error" },
+    "code": {
+      "type": "string",
+      "enum": [
+        "INVALID_REQUEST",
+        "UNAUTHENTICATED_SERVICE",
+        "PURPOSE_NOT_ALLOWED",
+        "CONSENT_REQUIRED",
+        "CONSENT_INVALID",
+        "REDACTION_FAILED",
+        "ATTESTATION_INVALID",
+        "BUDGET_EXHAUSTED",
+        "PROVIDER_TIMEOUT",
+        "PROVIDER_RATE_LIMITED",
+        "PROVIDER_UNAVAILABLE",
+        "OUTPUT_SCHEMA_INVALID",
+        "INTERNAL_ERROR"
+      ]
+    },
+    "message": { "type": "string", "minLength": 1, "maxLength": 500 },
+    "retryable": { "type": "boolean" },
+    "retry_after_seconds": { "type": ["integer", "null"], "minimum": 1 }
+  }
+}

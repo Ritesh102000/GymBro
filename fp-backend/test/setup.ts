@@ -1,0 +1,10 @@
+process.env.NODE_ENV ??= 'test';
+process.env.SERVICE_NAME ??= 'fp-test';
+process.env.DATABASE_URL ??=
+  'postgresql://fp:local-postgres-only@127.0.0.1:5432/fp_test?schema=public';
+process.env.REDIS_URL ??= 'redis://:local-redis-only@127.0.0.1:6379/1';
+process.env.IDENTITY_PROVIDER ??= 'fake';
+process.env.JWT_ISSUER ??= 'fp-test';
+process.env.JWT_AUDIENCE ??= 'fp-mobile';
+process.env.JWT_SECRET ??= 'test-secret-that-is-long-enough-for-hmac-signing';
+process.env.OTP_TEST_CODE ??= '123456';

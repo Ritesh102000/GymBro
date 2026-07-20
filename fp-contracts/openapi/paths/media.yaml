@@ -1,0 +1,82 @@
+Uploads:
+  post:
+    operationId: requestMediaUpload
+    summary: Create a constrained private upload into quarantine
+    tags: [Media]
+    parameters:
+      - $ref: "../components/common.yaml#/parameters/IdempotencyKey"
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required: [purpose, content_type, size_bytes, checksum_sha256]
+            properties:
+              purpose:
+                {
+                  enum:
+                    [
+                      chat_attachment,
+                      progress_photo,
+                      profile_photo,
+                      verification_document,
+                    ],
+                }
+              content_type: { enum: [image/jpeg, image/png, image/webp] }
+              size_bytes: { type: integer, minimum: 1, maximum: 10485760 }
+              checksum_sha256: { type: string, pattern: "^[a-f0-9]{64}$" }
+    responses:
+      "201":
+        description: Short-lived upload capability. The URL is write-only and never a delivery URL.
+        content:
+          {
+            application/json:
+              { schema: { type: object, additionalProperties: true } },
+          }
+      "422":
+        { $ref: "../components/errors.yaml#/responses/UnprocessableEntity" }
+Complete:
+  post:
+    operationId: completeMediaUpload
+    summary: Verify upload metadata and create one processing intent
+    tags: [Media]
+    parameters:
+      - {
+          name: media_id,
+          in: path,
+          required: true,
+          schema: { type: string, format: uuid },
+        }
+      - $ref: "../components/common.yaml#/parameters/IdempotencyKey"
+    responses:
+      "200":
+        description: Upload accepted for private processing.
+        content:
+          {
+            application/json:
+              { schema: { $ref: "../../schemas/json/media-file.json" } },
+          }
+      "409": { $ref: "../components/errors.yaml#/responses/Conflict" }
+Media:
+  get:
+    operationId: getMediaStatus
+    summary: Read an owned media state without bucket details
+    tags: [Media]
+    parameters:
+      - {
+          name: media_id,
+          in: path,
+          required: true,
+          schema: { type: string, format: uuid },
+        }
+    responses:
+      "200":
+        description: Safe media projection.
+        content:
+          {
+            application/json:
+              { schema: { $ref: "../../schemas/json/media-file.json" } },
+          }
+      "404": { $ref: "../components/errors.yaml#/responses/NotFound" }

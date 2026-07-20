@@ -1,0 +1,108 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.gymbro.invalid/user.json",
+  "title": "User",
+  "description": "Authorized GymBro user projection without provider credentials.",
+  "$ref": "#/$defs/User",
+  "$defs": {
+    "User": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "roles",
+        "status",
+        "profile",
+        "preferences",
+        "created_at",
+        "updated_at",
+        "deleted_at"
+      ],
+      "properties": {
+        "id": { "type": "string", "format": "uuid" },
+        "roles": {
+          "type": "array",
+          "uniqueItems": true,
+          "minItems": 1,
+          "items": { "type": "string", "enum": ["client", "trainer", "admin"] }
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "pending_verification",
+            "active",
+            "disabled",
+            "deletion_pending",
+            "deleted"
+          ]
+        },
+        "profile": { "$ref": "#/$defs/UserProfile" },
+        "preferences": { "$ref": "#/$defs/UserPreferences" },
+        "created_at": { "type": "string", "format": "date-time" },
+        "updated_at": { "type": "string", "format": "date-time" },
+        "deleted_at": { "type": ["string", "null"], "format": "date-time" }
+      }
+    },
+    "UserProfile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["display_name", "timezone", "locale"],
+      "properties": {
+        "display_name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "timezone": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "examples": ["Asia/Kolkata"]
+        },
+        "locale": {
+          "type": "string",
+          "pattern": "^[a-z]{2}(-[A-Z]{2})?$",
+          "examples": ["en-IN"]
+        },
+        "fitness_level": {
+          "type": ["string", "null"],
+          "enum": ["beginner", "intermediate", "advanced", null]
+        },
+        "goals": {
+          "type": "array",
+          "maxItems": 10,
+          "items": { "type": "string", "minLength": 1, "maxLength": 100 }
+        }
+      }
+    },
+    "UserPreferences": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["push_enabled", "email_enabled", "measurement_system"],
+      "properties": {
+        "push_enabled": { "type": "boolean" },
+        "email_enabled": { "type": "boolean" },
+        "measurement_system": {
+          "type": "string",
+          "enum": ["metric", "imperial"]
+        }
+      }
+    },
+    "UserUpdate": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "display_name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "timezone": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "locale": { "type": "string", "pattern": "^[a-z]{2}(-[A-Z]{2})?$" },
+        "fitness_level": {
+          "type": ["string", "null"],
+          "enum": ["beginner", "intermediate", "advanced", null]
+        },
+        "goals": {
+          "type": "array",
+          "maxItems": 10,
+          "items": { "type": "string", "minLength": 1, "maxLength": 100 }
+        },
+        "preferences": { "$ref": "#/$defs/UserPreferences" }
+      }
+    }
+  }
+}

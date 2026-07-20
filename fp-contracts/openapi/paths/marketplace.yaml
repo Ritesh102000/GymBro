@@ -1,0 +1,150 @@
+Catalog:
+  get:
+    operationId: listPublicTrainers
+    summary: Discover verified public trainers
+    tags: [Marketplace]
+    security: []
+    parameters:
+      - name: limit
+        in: query
+        schema: { type: integer, minimum: 1, maximum: 50, default: 20 }
+      - name: cursor
+        in: query
+        schema: { type: string, format: uuid }
+    responses:
+      "200":
+        description: Cursor page of verified trainers with integer-paise prices.
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      "400": { $ref: "../components/errors.yaml#/responses/BadRequest" }
+Trainer:
+  get:
+    operationId: getPublicTrainer
+    summary: Read a verified trainer by UUID or slug
+    tags: [Marketplace]
+    security: []
+    parameters:
+      - { name: trainer_id, in: path, required: true, schema: { type: string } }
+    responses:
+      "200":
+        description: Public trainer projection.
+        content:
+          {
+            application/json:
+              { schema: { type: object, additionalProperties: true } },
+          }
+      "404": { $ref: "../components/errors.yaml#/responses/NotFound" }
+Slots:
+  get:
+    operationId: listTrainerSlots
+    summary: List available UTC trainer slots
+    tags: [Marketplace]
+    security: []
+    parameters:
+      - {
+          name: trainer_id,
+          in: path,
+          required: true,
+          schema: { type: string, format: uuid },
+        }
+    responses:
+      "200":
+        description: Open slots.
+        content:
+          {
+            application/json:
+              { schema: { type: object, additionalProperties: true } },
+          }
+      "400": { $ref: "../components/errors.yaml#/responses/BadRequest" }
+Holds:
+  post:
+    operationId: holdSlot
+    summary: Atomically hold an open slot for ten minutes
+    tags: [Bookings]
+    parameters:
+      - $ref: "../components/common.yaml#/parameters/IdempotencyKey"
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required: [slot_id]
+            properties: { slot_id: { type: string, format: uuid } }
+    responses:
+      "201":
+        description: Active hold.
+        content:
+          {
+            application/json:
+              { schema: { type: object, additionalProperties: true } },
+          }
+      "409": { $ref: "../components/errors.yaml#/responses/Conflict" }
+Bookings:
+  get:
+    operationId: listBookings
+    summary: List authorized bookings
+    tags: [Bookings]
+    responses:
+      "200":
+        description: Bookings.
+        content:
+          {
+            application/json:
+              { schema: { type: object, additionalProperties: true } },
+          }
+      "401": { $ref: "../components/errors.yaml#/responses/Unauthorized" }
+  post:
+    operationId: createBooking
+    summary: Create a pending-payment booking from a valid hold
+    tags: [Bookings]
+    parameters:
+      - $ref: "../components/common.yaml#/parameters/IdempotencyKey"
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required: [hold_id]
+            properties: { hold_id: { type: string, format: uuid } }
+    responses:
+      "201":
+        description: Pending-payment booking with integer-paise price.
+        content:
+          {
+            application/json:
+              { schema: { type: object, additionalProperties: true } },
+          }
+      "409": { $ref: "../components/errors.yaml#/responses/Conflict" }
+PaymentOrders:
+  post:
+    operationId: createPaymentOrder
+    summary: Create an idempotent payment order for one booking or a prepaid package
+    tags: [Payments]
+    parameters:
+      - $ref: "../components/common.yaml#/parameters/IdempotencyKey"
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            minProperties: 1
+            maxProperties: 1
+            properties:
+              booking_id: { type: string, format: uuid }
+              enrollment_id: { type: string, format: uuid }
+    responses:
+      "201":
+        description: Payment order; all money is integer paise.
+        content:
+          {
+            application/json:
+              { schema: { type: object, additionalProperties: true } },
+          }
+      "409": { $ref: "../components/errors.yaml#/responses/Conflict" }

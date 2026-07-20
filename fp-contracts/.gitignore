@@ -1,0 +1,12 @@
+node_modules/
+.pnpm-store/
+coverage/
+.artifacts/
+dist/
+*.tgz
+.tmp/
+*.log
+.env
+.env.*
+!.env.example
+.DS_Store

@@ -1,0 +1,45 @@
+securitySchemes:
+  BearerAuth:
+    type: http
+    scheme: bearer
+    bearerFormat: JWT
+    description: >-
+      OAuth 2.0/OIDC access token issued through the approved identity provider. Native iOS and
+      Android clients use authorization code with PKCE and secure platform token storage.
+
+schemas:
+  AuthorizationContext:
+    type: object
+    additionalProperties: false
+    required:
+      - subject_id
+      - roles
+      - authenticated_at
+    properties:
+      subject_id:
+        $ref: "./common.yaml#/schemas/Uuid"
+      roles:
+        type: array
+        uniqueItems: true
+        minItems: 1
+        items:
+          $ref: "./common.yaml#/schemas/Role"
+      authenticated_at:
+        $ref: "./common.yaml#/schemas/Timestamp"
+      mfa_verified:
+        type: boolean
+        default: false
+  RecentAuthenticationRequired:
+    type: object
+    additionalProperties: false
+    required:
+      - maximum_age_seconds
+      - mfa_required_for_admin
+    properties:
+      maximum_age_seconds:
+        type: integer
+        minimum: 1
+        example: 900
+      mfa_required_for_admin:
+        type: boolean
+        const: true

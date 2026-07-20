@@ -1,0 +1,74 @@
+Devices:
+  get:
+    operationId: listOwnDevices
+    summary: List current-user devices without push tokens
+    tags: [Devices]
+    responses:
+      "200":
+        description: Device registrations.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                {
+                  data:
+                    {
+                      type: array,
+                      items:
+                        { $ref: "../../schemas/json/device-registration.json" },
+                    },
+                }
+      "401": { $ref: "../components/errors.yaml#/responses/Unauthorized" }
+  post:
+    operationId: registerDevice
+    summary: Register or rotate a current-user push token
+    tags: [Devices]
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required: [platform, device_id, push_token]
+            properties:
+              platform: { enum: [IOS, ANDROID, WEB] }
+              device_id: { type: string, minLength: 8, maxLength: 255 }
+              push_token:
+                { type: string, minLength: 8, maxLength: 512, writeOnly: true }
+              app_version: { type: string, maxLength: 32 }
+    responses:
+      "200":
+        description: Registered device without token material.
+        content:
+          {
+            application/json:
+              {
+                schema: { $ref: "../../schemas/json/device-registration.json" },
+              },
+          }
+      "422":
+        { $ref: "../components/errors.yaml#/responses/UnprocessableEntity" }
+Device:
+  delete:
+    operationId: revokeDevice
+    summary: Revoke a current-user device idempotently
+    tags: [Devices]
+    parameters:
+      - {
+          name: device_id,
+          in: path,
+          required: true,
+          schema: { type: string, maxLength: 255 },
+        }
+    responses:
+      "200":
+        description: Device revoked.
+        content:
+          {
+            application/json:
+              { schema: { type: object, additionalProperties: true } },
+          }
+      "404": { $ref: "../components/errors.yaml#/responses/NotFound" }

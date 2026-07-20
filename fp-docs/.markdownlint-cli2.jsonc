@@ -1,0 +1,7 @@
+{
+  "config": {
+    // Architecture tables intentionally favor readable prose over fixed-width source lines.
+    "MD013": false,
+    "MD060": false
+  }
+}

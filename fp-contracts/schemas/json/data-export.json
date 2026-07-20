@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.gymbro.invalid/data-export.json",
+  "title": "DataExportRequest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "user_id",
+    "status",
+    "format",
+    "expires_at",
+    "created_at",
+    "updated_at",
+    "deleted_at"
+  ],
+  "properties": {
+    "id": { "type": "string", "format": "uuid" },
+    "user_id": { "type": "string", "format": "uuid" },
+    "status": {
+      "type": "string",
+      "enum": ["requested", "collecting", "ready", "failed", "expired"]
+    },
+    "format": { "type": "string", "enum": ["json"] },
+    "expires_at": { "type": ["string", "null"], "format": "date-time" },
+    "failure_code": { "type": ["string", "null"], "maxLength": 100 },
+    "created_at": { "type": "string", "format": "date-time" },
+    "updated_at": { "type": "string", "format": "date-time" },
+    "deleted_at": { "type": ["string", "null"], "format": "date-time" }
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.gymbro.invalid/schemas/device-registration.json",
+  "title": "DeviceRegistration",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "platform", "device_id", "last_seen_at", "revoked"],
+  "properties": {
+    "id": { "type": "string", "format": "uuid" },
+    "platform": { "enum": ["ios", "android", "web"] },
+    "device_id": { "type": "string", "minLength": 8, "maxLength": 255 },
+    "app_version": { "type": ["string", "null"], "maxLength": 32 },
+    "locale": { "type": ["string", "null"], "maxLength": 16 },
+    "timezone": { "type": ["string", "null"], "maxLength": 64 },
+    "last_seen_at": { "type": "string", "format": "date-time" },
+    "revoked": { "type": "boolean" }
+  }
+}

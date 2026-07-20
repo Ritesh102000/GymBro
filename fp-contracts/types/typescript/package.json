@@ -1,0 +1,6 @@
+{
+  "name": "@gymbro/contracts-generated",
+  "private": true,
+  "type": "module",
+  "sideEffects": false
+}

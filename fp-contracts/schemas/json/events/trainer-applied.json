@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.gymbro.invalid/events/trainer-applied.json",
+  "title": "TrainerAppliedEvent",
+  "allOf": [
+    { "$ref": "../event-envelope.json" },
+    {
+      "type": "object",
+      "properties": {
+        "event_type": { "const": "trainer.applied" },
+        "aggregate_type": { "const": "trainer_application" },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["application_id", "user_id", "status", "evidence_count"],
+          "properties": {
+            "application_id": { "type": "string", "format": "uuid" },
+            "user_id": { "type": "string", "format": "uuid" },
+            "status": { "type": "string", "const": "submitted" },
+            "evidence_count": { "type": "integer", "minimum": 1, "maximum": 20 }
+          }
+        }
+      }
+    }
+  ]
+}
